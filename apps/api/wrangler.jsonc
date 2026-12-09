@@ -24,8 +24,10 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "PWA_ORIGIN": "https://yegna-pwa-staging.yegna-api.workers.dev",
-        // The staging test bot (docs/runbooks/team-bot.md); its token and webhook secret are secrets.
+        // The staging test bots (docs/runbooks/team-bot.md, patient-bot.md); tokens and webhook
+        // secrets are secrets.
         "TEAM_BOT_USERNAME": "YengaTeamTestBot",
+        "PATIENT_BOT_USERNAME": "YegnaDentalTestBot",
       },
       // Workers AI: the first free schedule reader (ADR 0009). Not in local dev (it is remote only).
       "ai": { "binding": "AI" },
@@ -39,14 +41,16 @@
       ],
     },
     // Production on the free workers.dev subdomain until the domain is decided (ADR 0001, ADR 0013).
-    // Deployed only by hand (the "Deploy production" workflow). Bot usernames are added once the
-    // clinic's real bots exist (docs/runbooks/production.md).
+    // Deployed only by hand (the "Deploy production" workflow). The clinic's bots were created on
+    // 2026-12-10 (docs/runbooks/production.md); their tokens and webhook secrets are secrets.
     "production": {
       "name": "yegna-api",
       "triggers": { "crons": ["0 * * * *"] },
       "vars": {
         "ENVIRONMENT": "production",
         "PWA_ORIGIN": "https://yegna-pwa.yegna-api.workers.dev",
+        "TEAM_BOT_USERNAME": "YegnaTeamBot",
+        "PATIENT_BOT_USERNAME": "YegnaDentalBot",
       },
       "ai": { "binding": "AI" },
       "d1_databases": [
