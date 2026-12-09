@@ -33,6 +33,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Clinic details are confirmed (no placeholder phone or address in production)
+        run: grep -q 'export const CLINIC_DETAILS_CONFIRMED = true;' packages/shared/src/clinic.ts
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck

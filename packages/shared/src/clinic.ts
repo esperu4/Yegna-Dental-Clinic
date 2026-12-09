@@ -4,7 +4,7 @@
  * Profile needs.
  *
  * PLACEHOLDERS until the clinic confirms them (PRD §22 #4 phone, #5 services copy, #6 address and
- * coordinates). `CLINIC_DETAILS_CONFIRMED` stays false until then; the launch checklist checks it.
+ * coordinates). `CLINIC_DETAILS_CONFIRMED` stays false until then; the production deploy refuses to run while it is.
  */
 export const CLINIC_DETAILS_CONFIRMED = false;
 

@@ -14,8 +14,11 @@
   --yd-signal: #5fc48f;
   --yd-hairline: #c9dfd1;
 
-  /* Type: Latin face first, Ethiopic for Ge'ez (each loads only for its characters). */
-  --yd-font: 'YD Latin', 'YD Ethiopic', 'Nyala', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type: Latin face first, Ethiopic for Ge'ez (each loads only for its characters). Before they
+     arrive, system sans faces come first: Nyala (Windows Ethiopic) has serif Latin letters, so it
+     sits after them and is only reached for Ge'ez when Ebrima is missing. */
+  --yd-font:
+    'YD Latin', 'YD Ethiopic', system-ui, -apple-system, 'Segoe UI', Roboto, 'Ebrima', 'Nyala', sans-serif;
 
   /* Shape */
   --yd-radius-panel: 22px;
