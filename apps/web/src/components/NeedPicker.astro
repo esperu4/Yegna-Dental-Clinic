@@ -1,0 +1,48 @@
+---
+/**
+ * "What brings you in?" (home): pick a reason, read what to tell the clinic when calling. Radio
+ * buttons and CSS only (no script); without :has() support every answer simply shows.
+ */
+import { CLINIC } from '@yegna/shared';
+import { type Locale, NEEDS, TEXT } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const phone = CLINIC.phones[0];
+---
+
+<section class="picker" aria-labelledby="picker-title">
+  <div class="picker-head">
+    <h2 id="picker-title">{TEXT.picker[locale]}</h2>
+    <p>{TEXT.pickerSub[locale]}</p>
+  </div>
+  <fieldset class="chips">
+    <legend class="visually-hidden">{TEXT.picker[locale]}</legend>
+    {
+      NEEDS.map((n, i) => (
+        <>
+          <input type="radio" name="need" id={`need-${i}`} checked={i === 0} />
+          <label for={`need-${i}`}>{n.label[locale]}</label>
+        </>
+      ))
+    }
+  </fieldset>
+  <div class="answers">
+    {
+      NEEDS.map((n, i) => (
+        <div class={`answer answer-${i}`}>
+          <h3>{n.label[locale]}</h3>
+          <p>{n.text[locale]}</p>
+          <p class="answer-foot">
+            <a class="button primary" href={`tel:${phone}`}>
+              {TEXT.callLong[locale]}
+            </a>
+            <span>{TEXT.noPrices[locale]}</span>
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</section>

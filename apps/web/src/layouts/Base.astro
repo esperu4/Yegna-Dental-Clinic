@@ -6,7 +6,7 @@
  */
 import '@yegna/shared/tokens.css';
 import '../styles/site.css';
-import { CLINIC, displayPhone, mapsUrl, telegramUrl } from '@yegna/shared';
+import { CLINIC, directionsUrl, displayPhone, telegramUrl } from '@yegna/shared';
 import ToothMark from '../components/ToothMark.astro';
 import { type Locale, type Page, NAV, PAGES, TEXT, pathOf } from '../lib/site';
 
@@ -24,6 +24,7 @@ const here = page ?? 'home';
 const url = (l: Locale) => new URL(pathOf(l, here), site).href;
 const other: Locale = locale === 'am' ? 'en' : 'am';
 const phone = CLINIC.phones[0];
+const telegram = telegramUrl();
 
 const dentist = {
   '@context': 'https://schema.org',
@@ -48,7 +49,7 @@ const dentist = {
       closes: CLINIC.openingHours.closes,
     },
   ],
-  sameAs: [telegramUrl()],
+  ...(telegram ? { sameAs: [telegram] } : {}),
 };
 // Staging and previews stay out of search engines until the real domain is live.
 const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
@@ -114,11 +115,18 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
       <div>
         <strong>{CLINIC.name[locale]}</strong>
         <p>{CLINIC.address[locale]}</p>
-        <p><a href={`tel:${phone}`}>{displayPhone(phone)}</a></p>
+        <p>
+          {CLINIC.phones.map((p, i) => (
+            <>
+              {i ? ' · ' : null}
+              <a href={`tel:${p}`}>{displayPhone(p)}</a>
+            </>
+          ))}
+        </p>
       </div>
       <div>
-        <p><a href={mapsUrl()} rel="noopener">{TEXT.maps[locale]}</a></p>
-        <p><a href={telegramUrl()} rel="noopener">{TEXT.telegram[locale]}</a></p>
+        <p><a href={directionsUrl()} rel="noopener">{TEXT.directions[locale]}</a></p>
+        {telegram ? <p><a href={telegram} rel="noopener">{TEXT.telegram[locale]}</a></p> : null}
       </div>
     </footer>
 
@@ -126,5 +134,8 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
       <span>{TEXT.callLong[locale]}</span>
       <span class="num">{displayPhone(phone)}</span>
     </a>
+    <script>
+      import '../scripts/live.ts';
+    </script>
   </body>
 </html>

@@ -31,7 +31,8 @@ const decode = (s) =>
 let text = '';
 for (const page of walk(DIST).filter((p) => p.endsWith('.html'))) {
   const html = readFileSync(page, 'utf8')
-    .replace(/<script[\s\S]*?<\/script>/g, '')
+    // JSON-LD is not shown; the module island is kept, as it writes text (weekday and month names).
+    .replace(/<script type="application\/ld\+json"[\s\S]*?<\/script>/g, '')
     .replace(/<style[\s\S]*?<\/style>/g, '')
     .replace(/<head>[\s\S]*?<\/head>/, '');
   text += decode(html.replace(/<[^>]+>/g, ' '));

@@ -1,5 +1,6 @@
 /**
- * Per-page budget (PRD §15, hard): 0 KB JavaScript, and at most 150 KB transferred per page,
+ * Per-page budget (PRD §15, hard): JavaScript only as one module island of at most 15 KB gzipped
+ * (inline or bundled, counted together), and at most 150 KB transferred per page,
  * counted as the gzip size of the HTML plus every local stylesheet, script, font and image it
  * loads. Also checks each page's SEO basics: one <h1>, title, description, canonical, hreflang.
  * Runs on `dist/` after `astro build`; exits 1 on any failure.
@@ -10,6 +11,8 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = join(import.meta.dirname, '..', 'dist');
 const BUDGET = 150 * 1024;
+const JS_BUDGET = 15 * 1024;
+let jsMax = 0;
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -40,11 +43,17 @@ for (const page of pages) {
     total += asset.endsWith('.woff2') ? statSync(join(DIST, asset)).size : gz(join(DIST, asset));
   }
 
-  const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].filter(
+  // The island: inline module scripts plus the script files the page loads (JSON-LD is data).
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(
     (m) => !/type="application\/ld\+json"/.test(m[1]),
   );
-  if (scripts.length) failures.push(`${name}: ${scripts.length} script(s); the site ships no JavaScript`);
-  if ([...assets].some((a) => /\.m?js$/.test(a))) failures.push(`${name}: loads a JavaScript file`);
+  const js =
+    inline.reduce((sum, m) => sum + gzipSync(m[2]).byteLength, 0) +
+    [...assets].filter((a) => /\.m?js$/.test(a)).reduce((sum, a) => sum + gz(join(DIST, a)), 0);
+  if (inline.some((m) => !/type="module"/.test(m[1])))
+    failures.push(`${name}: a classic <script>; the island must be a module`);
+  if (js > JS_BUDGET) failures.push(`${name}: ${(js / 1024).toFixed(1)} KB of JavaScript > 15 KB`);
+  jsMax = Math.max(jsMax, js);
   if (total > BUDGET) failures.push(`${name}: ${(total / 1024).toFixed(1)} KB > 150 KB`);
 
   if (!name.endsWith('/404.html')) {
@@ -76,4 +85,4 @@ if (failures.length) {
   for (const f of failures) console.error(`✗ ${f}`);
   process.exit(1);
 }
-console.log(`✓ ${pages.length} pages within budget, no JavaScript`);
+console.log(`✓ ${pages.length} pages within budget, JavaScript ≤ ${(jsMax / 1024).toFixed(1)} KB a page`);

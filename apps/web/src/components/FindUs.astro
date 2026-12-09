@@ -1,0 +1,38 @@
+---
+/**
+ * How to find the clinic (contact page): the landmarks a person looks for, live open status,
+ * directions (opens the Maps app on a phone) and a copy-address button (shown only when the
+ * browser can copy). No embedded map (PRD §15).
+ */
+import { CLINIC, directionsUrl } from '@yegna/shared';
+import LiveStatus from './LiveStatus.astro';
+import { type Locale, TEXT } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const steps = TEXT.findSteps[locale].split('|');
+---
+
+<aside class="find-us" aria-labelledby="find-title">
+  <h2 id="find-title">{TEXT.findUs[locale]}</h2>
+  <ol class="route">
+    {steps.map((s, i) => <li class={i === steps.length - 1 ? 'here' : undefined}>{s}</li>)}
+  </ol>
+  <p class="find-actions">
+    <a class="button" href={directionsUrl()} rel="noopener">
+      {TEXT.directions[locale]}
+    </a>
+    <button
+      type="button"
+      class="button"
+      data-copy={CLINIC.address[locale]}
+      data-done={TEXT.copied[locale]}
+      hidden
+    >
+      {TEXT.copyAddress[locale]}
+    </button>
+  </p>
+  <LiveStatus locale={locale} clock />
+</aside>

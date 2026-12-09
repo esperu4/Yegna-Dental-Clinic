@@ -21,7 +21,21 @@ export const NAV: Record<Page, Record<Locale, string>> = {
 export const TEXT = {
   callLong: { am: 'ለቀጠሮ ይደውሉ', en: 'Call to book' },
   telegram: { am: 'በቴሌግራም ማስታወሻ ያግኙ', en: 'Get reminders on Telegram' },
-  maps: { am: 'በGoogle Maps ይክፈቱ', en: 'Open in Google Maps' },
+  directions: { am: 'አቅጣጫ ያግኙ', en: 'Get directions' },
+  copyAddress: { am: 'አድራሻውን ቅዳ', en: 'Copy address' },
+  copied: { am: 'ተቀድቷል ✓', en: 'Copied ✓' },
+  findUs: { am: 'እንዴት ያገኙናል', en: 'How to find us' },
+  findSteps: {
+    am: 'እቴጌ መነን አዳሪ ትምህርት ቤትን ይፈልጉ።|ከትምህርት ቤቱ ፊት ለፊት የዳሸን ባንክ ግቢ አለ።|የኛ የጥርስ ክሊኒክ በዚያው ግቢ ውስጥ ነው።',
+    en: 'Look for Etege Menen Boarding School.|In front of the school is the Dashen Bank compound.|Yegna Dental Clinic is inside that compound.',
+  },
+  hoursLine: { am: 'ከሰኞ እስከ ቅዳሜ', en: 'Monday to Saturday' },
+  picker: { am: 'ምን አጋጥሞዎታል?', en: 'What brings you in?' },
+  pickerSub: {
+    am: 'ሲደውሉ ምን እንደሚነግሩን ለማየት አንዱን ይምረጡ።',
+    en: 'Choose one to see what to tell us when you call.',
+  },
+  steps: { am: 'ጉብኝትዎ እንዴት ይሄዳል', en: 'How a visit works' },
   hours: { am: 'የስራ ሰዓት', en: 'Opening hours' },
   days: { am: 'ከሰኞ እስከ ቅዳሜ', en: 'Monday to Saturday' },
   address: { am: 'አድራሻ', en: 'Address' },
@@ -45,3 +59,101 @@ export const TEXT = {
   notFound: { am: 'ገጹ አልተገኘም', en: 'Page not found' },
   backHome: { am: 'ወደ መነሻ ገጽ', en: 'Back to the home page' },
 } satisfies Record<string, Record<Locale, string>>;
+
+/** "What brings you in?" (home): a reason, then what to tell the clinic when calling. */
+export const NEEDS: { label: Record<Locale, string>; text: Record<Locale, string> }[] = [
+  {
+    label: { am: 'የጥርስ ሕመም', en: 'Toothache' },
+    text: {
+      am: 'ዛሬውኑ ይደውሉልን። የትኛው ጥርስ እንደሚያምዎትና ከመቼ ጀምሮ እንደሆነ ይንገሩን፤ በቅርብ ያለውን ክፍት ሰዓት እንፈልግልዎታለን።',
+      en: 'Call us today. Tell us which tooth hurts and since when, and we will find the earliest free time.',
+    },
+  },
+  {
+    label: { am: 'የድድ መድማት ወይም ሕመም', en: 'Bleeding or sore gums' },
+    text: {
+      am: 'ድድዎ ለምን ያህል ጊዜ ሲደማ ወይም ሲያም እንደቆየ ይንገሩን። ከመረመርን በኋላ ከማንኛውም ሕክምና በፊት አማራጮቹን እናስረዳዎታለን።',
+      en: 'Tell us how long your gums have been bleeding or sore. We examine them and explain the options before any treatment.',
+    },
+  },
+  {
+    label: { am: 'የተሰበረ ወይም የተሸረፈ ጥርስ', en: 'Broken or chipped tooth' },
+    text: {
+      am: 'በተቻለ ፍጥነት ይደውሉና መቼ እንደተከሰተ ይንገሩን። የተሰበረ ቁራጭ ካለ ይዘውት ይምጡ።',
+      en: 'Call as soon as you can and tell us when it happened. If a piece broke off, keep it and bring it with you.',
+    },
+  },
+  {
+    label: { am: 'ምርመራ ወይም ማጽዳት', en: 'Check-up or cleaning' },
+    text: {
+      am: 'ምንም ባያምዎትም ለሁሉም ጥሩ ልማድ ነው። ይደውሉና የሚመችዎትን ቀንና ሰዓት ይምረጡ።',
+      en: 'A good habit for everyone, even when nothing hurts. Call and pick a day and time that suits you.',
+    },
+  },
+  {
+    label: { am: 'ሌላ', en: 'Something else' },
+    text: {
+      am: 'ማለት ይቻላል ማንኛውንም የጥርስ ችግር እናክማለን። ሲደውሉ የሚያስፈልግዎን ይንገሩን፤ እንዴት እንደምንረዳዎ እንነግርዎታለን።',
+      en: 'We treat almost any dental problem. Tell us what you need when you call, and we will tell you how we can help.',
+    },
+  },
+];
+
+/** "How a visit works" (home): from the call to the fair quote. */
+export const STEPS: {
+  icon: 'call' | 'remind' | 'consult' | 'quote';
+  title: Record<Locale, string>;
+  text: Record<Locale, string>;
+}[] = [
+  {
+    icon: 'call',
+    title: { am: 'ይደውሉልን', en: 'Call us' },
+    text: { am: 'የሚመችዎትን ቀንና ሰዓት ይምረጡ።', en: 'Choose a day and time that suits you.' },
+  },
+  {
+    icon: 'remind',
+    title: { am: 'ማረጋገጫና ማስታወሻ', en: 'Confirmation and reminder' },
+    text: {
+      am: 'በቴሌግራም ወይም በስልክ እናረጋግጣለን፤ ከቀጠሮው አንድ ቀን በፊትም እናስታውስዎታለን።',
+      en: 'We confirm by Telegram or by phone, and remind you the day before.',
+    },
+  },
+  {
+    icon: 'consult',
+    title: { am: 'ምክክር', en: 'Consultation' },
+    text: {
+      am: 'እንመረምራለን፣ ያገኘነውን እናስረዳለን፣ አማራጮቹንም አብረን እናያለን።',
+      en: 'We examine, explain what we find and talk through the options with you.',
+    },
+  },
+  {
+    icon: 'quote',
+    title: { am: 'ፍትሐዊ ዋጋ', en: 'A fair quote' },
+    text: {
+      am: 'ቋሚ ዋጋ የለም፤ በሕክምናው ከተስማማን በኋላ ፍትሐዊ የዋጋ ግምት ያገኛሉ።',
+      en: 'No fixed prices: once we agree on the treatment, you get a fair price quote.',
+    },
+  },
+];
+
+/** Live status texts (src/scripts/live.ts fills them in; the page reads fine without it). */
+export const LIVE = {
+  open: { am: 'አሁን ክፍት ነው', en: 'Open now' },
+  closed: { am: 'አሁን ዝግ ነው', en: 'Closed now' },
+  closesAt: { am: '{t} ይዘጋል · ከ{d} በኋላ', en: 'Closes at {t} · in {d}' },
+  opensAt: { am: '{when} {t} ይከፈታል', en: 'Opens {when} at {t}' },
+  today: { am: 'ዛሬ', en: 'today' },
+  tomorrow: { am: 'ነገ', en: 'tomorrow' },
+  on: { am: '{day}', en: 'on {day}' },
+  hours: { am: 'ሰዓት', en: 'h' },
+  minutes: { am: 'ደቂቃ', en: 'min' },
+  now: { am: 'አዲስ አበባ፦ {t} · {day}፣ {date}', en: 'In Addis Ababa: {t} · {day}, {date}' },
+} satisfies Record<string, Record<Locale, string>>;
+
+/** A heading's anchor as Astro writes it for Markdown headings (lower case, spaces to dashes). */
+export const anchorOf = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, '')
+    .trim()
+    .replace(/\s+/g, '-');

@@ -1,0 +1,37 @@
+---
+/**
+ * Open or closed right now (src/scripts/live.ts keeps it current). Before the script runs, or
+ * without it, it shows the plain weekly hours, which are always true.
+ */
+import { CLINIC } from '@yegna/shared';
+import { formatEtTime } from '@yegna/time';
+import { type Locale, TEXT } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+  /** Also show the time in Addis Ababa on the Ethiopian clock. */
+  clock?: boolean;
+}
+const { locale, clock = false } = Astro.props;
+const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const { opens, closes, days } = CLINIC.openingHours;
+const DAY = { Su: 0, Mo: 1, Tu: 2, We: 3, Th: 4, Fr: 5, Sa: 6 } as const;
+const open = toMinutes(opens);
+const close = toMinutes(closes);
+---
+
+<div class="live">
+  <p
+    class="live-status"
+    data-live
+    data-opens={open}
+    data-closes={close}
+    data-days={days.map((d) => DAY[d]).join(',')}
+    aria-live="polite"
+  >
+    <span class="dot" aria-hidden="true"></span>
+    <strong data-state-label>{TEXT.hoursLine[locale]}</strong>
+    <span data-state-detail>{formatEtTime(open, locale)} – {formatEtTime(close, locale)}</span>
+  </p>
+  {clock ? <p class="live-clock" data-now hidden></p> : null}
+</div>

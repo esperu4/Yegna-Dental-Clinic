@@ -1,10 +1,14 @@
 ---
 /** All pages in both languages (PRD §15): Amharic at `/…/`, English at `/en/…/`. */
 import { getCollection, render } from 'astro:content';
-import { CLINIC, displayPhone, mapsUrl, telegramUrl } from '@yegna/shared';
+import { CLINIC, directionsUrl, displayPhone, telegramUrl } from '@yegna/shared';
 import { formatEtTime } from '@yegna/time';
 import Base from '../layouts/Base.astro';
+import FindUs from '../components/FindUs.astro';
+import LiveStatus from '../components/LiveStatus.astro';
+import NeedPicker from '../components/NeedPicker.astro';
 import ToothDiagram from '../components/ToothDiagram.astro';
+import VisitSteps from '../components/VisitSteps.astro';
 import { type Locale, type Page, NAV, TEXT, pathOf } from '../lib/site';
 
 export async function getStaticPaths() {
@@ -25,6 +29,7 @@ const { opens, closes } = CLINIC.openingHours;
 const etHours = `${formatEtTime(toMinutes(opens), locale)} – ${formatEtTime(toMinutes(closes), locale)}`;
 const clockHours = `${opens} – ${closes}`;
 const withDiagram = page === 'home' || page === 'services';
+const telegram = telegramUrl();
 const faqLd = data.faqs
   ? {
       '@context': 'https://schema.org',
@@ -39,16 +44,26 @@ const faqLd = data.faqs
 ---
 
 <Base locale={locale} page={page} title={data.title} description={data.description} jsonLd={faqLd}>
-  <section class:list={['opening', { 'with-diagram': withDiagram, home: page === 'home' }]}>
+  <section
+    class:list={['opening', { 'with-diagram': withDiagram || page === 'contact', home: page === 'home' }]}
+  >
     <div class="opening-text">
       <h1>{data.heading}</h1>
       <p class="lead">{data.lead}</p>
       <p class="actions">
         <a class="button primary" href={`tel:${phone}`}>{TEXT.callLong[locale]}</a>
-        <a class="button" href={telegramUrl()} rel="noopener">{TEXT.telegram[locale]}</a>
+        {
+          telegram ? (
+            <a class="button" href={telegram} rel="noopener">
+              {TEXT.telegram[locale]}
+            </a>
+          ) : null
+        }
       </p>
+      {page === 'home' ? <LiveStatus locale={locale} clock /> : null}
     </div>
     {withDiagram ? <ToothDiagram locale={locale} /> : null}
+    {page === 'contact' ? <FindUs locale={locale} /> : null}
   </section>
 
   {
@@ -64,8 +79,8 @@ const faqLd = data.faqs
           <h2>{TEXT.address[locale]}</h2>
           <p>{CLINIC.address[locale]}</p>
           <p>
-            <a href={mapsUrl()} rel="noopener">
-              {TEXT.maps[locale]}
+            <a href={directionsUrl()} rel="noopener">
+              {TEXT.directions[locale]}
             </a>
           </p>
         </div>
@@ -81,6 +96,8 @@ const faqLd = data.faqs
       </section>
     ) : null
   }
+
+  {page === 'home' ? <NeedPicker locale={locale} /> : null}
 
   <section class="prose">
     <Content />
@@ -108,6 +125,8 @@ const faqLd = data.faqs
       </section>
     ) : null
   }
+
+  {page === 'home' ? <VisitSteps locale={locale} /> : null}
 
   {page === 'services' ? <p class="note">{TEXT.noPrices[locale]}</p> : null}
 
