@@ -384,7 +384,7 @@ Approving from the bot writes through the same server logic as the PWA.
 
 **Goal.** Rank for local dental searches around 6 Kilo, load fast on weak 3G, and look distinctly modern. **Information only, no booking form.**
 
-**Pages** (each in Amharic at `/` and English at `/en/`): Home · Services · About the doctor · Contact · FAQ. Content lives in `src/content/{am,en}/*.md`. Services copy is written separately from the app's procedure list (§22). **No prices anywhere** (medical prices follow consultation).
+**Pages** (each in Amharic at `/` and English at `/en/`): Home · Services · Contact · FAQ. (*About the doctor* was dropped on 2026-12-09: the doctors do not want to appear in the branding.) Content lives in `src/content/{am,en}/*.md`. Services copy is written separately from the app's procedure list (§22). **No prices anywhere** (medical prices follow consultation).
 
 **Calls to action** on every page: tap-to-call the clinic number (sticky on mobile), and a link to the Yegna Dental Telegram bot. The doctor's personal number is shown only if she approves (§22).
 

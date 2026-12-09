@@ -19,15 +19,15 @@ export const CLINIC = {
   name: { am: 'የኛ የጥርስ ክሊኒክ', en: 'Yegna Dental Clinic' } satisfies Text,
   legalName: 'Yegna Medium Dental Clinic',
   address: {
-    am: '6 ኪሎ፣ ከአዲስ አበባ ዩኒቨርሲቲ አጠገብ፣ አዲስ አበባ',
-    en: '6 Kilo, near Addis Ababa University, Addis Ababa',
+    am: 'እቴጌ መነን አዳሪ ትምህርት ቤት ፊት ለፊት፣ በዳሸን ባንክ ግቢ ውስጥ፣ አዲስ አበባ',
+    en: 'In front of Etege Menen Boarding School, in the Dashen Bank compound, Addis Ababa',
   } satisfies Text,
   /** For "Open in Google Maps" and the bot's location pin. */
-  geo: { latitude: 9.0415, longitude: 38.7625 },
+  geo: { latitude: 9.050897, longitude: 38.759606 },
   /** The Yegna Dental patient bot's @username (PRD §14, §22 #8). */
   patientBot: 'YegnaDentalBot',
   /** E.164; the first is the main line (tap-to-call). */
-  phones: ['+251110000000'],
+  phones: ['+251911230703', '+251910554822'],
   /** Opening hours as published (JSON-LD, website); the bot shows the live weekly hours. */
   openingHours: { days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], opens: '09:00', closes: '18:00' },
   services: [
@@ -57,7 +57,7 @@ export function mapsUrl(geo: { latitude: number; longitude: number } = CLINIC.ge
 
 export const telegramUrl = (username: string = CLINIC.patientBot) => `https://t.me/${username}`;
 
-/** `+251 11 000 0000` style, for display. */
+/** `+251 91 123 0703` style, for display. */
 export function displayPhone(e164: string): string {
   const m = /^\+251(\d{2})(\d{3})(\d{4})$/.exec(e164);
   return m ? `+251 ${m[1]} ${m[2]} ${m[3]}` : e164;

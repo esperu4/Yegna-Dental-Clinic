@@ -97,6 +97,10 @@ const faqLd = data.faqs
               <dd>{s.about[locale]}</dd>
             </div>
           ))}
+          <div>
+            <dt>{TEXT.more[locale]}</dt>
+            <dd>{TEXT.moreAbout[locale]}</dd>
+          </div>
         </dl>
         <p class="note">
           {TEXT.noPrices[locale]} <a href={pathOf(locale, 'services')}>{NAV.services[locale]}</a>

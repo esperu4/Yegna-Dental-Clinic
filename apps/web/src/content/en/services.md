@@ -1,11 +1,9 @@
 ---
-title: Dental services at 6 Kilo · Yegna Dental Clinic
-description: Check-ups, professional cleaning, fillings and extractions at Yegna Dental Clinic, 6 Kilo, Addis Ababa. Prices follow a consultation.
-heading: Our services
-lead: What we do, explained simply. Prices depend on what you need, so we talk about them after an examination.
+title: Dental services near 6 Kilo · Yegna Dental Clinic
+description: 'Almost any dental care in one place: check-ups, cleaning, fillings, extractions and more at Yegna Dental Clinic, Addis Ababa. A fair quote after a consultation.'
+heading: Almost any dental care, in one place
+lead: "Our most common treatments, explained simply. There is no fixed price list: everyone's needs are different, so we agree on the treatment and a fair price with you after a consultation."
 ---
-
-<!-- DRAFT copy (PRD §22 #5). -->
 
 ## Check-up
 
@@ -22,3 +20,7 @@ Repairing teeth with decay, so they stay strong and stop hurting.
 ## Extractions
 
 Removing a tooth that cannot be saved, gently and with care afterwards.
+
+## And much more
+
+These are the treatments people ask for most. We treat almost any dental problem: tell us what you need when you call, and we will tell you how we can help.
