@@ -19,6 +19,7 @@ function pdfPages(pdf: Buffer): { width: number; height: number }[] {
 
 test('the three templates print on A4 landscape, one page per sheet (PRD §11)', async ({ page, browser }) => {
   await doctorPhone(page, 'Print test phone');
+  await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('button', { name: 'Print sheets' }).click();
   await expect(page.getByRole('heading', { name: 'Print paper sheets' })).toBeVisible();
 

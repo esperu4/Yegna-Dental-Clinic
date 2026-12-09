@@ -58,6 +58,7 @@ test('a read sheet is reviewed, fixed and confirmed into bookings (PRD §12)', a
     info.outputPath('seed.sql'),
   );
 
+  await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('button', { name: 'Sheet photos' }).click();
   await expect(page.getByRole('heading', { name: 'Sheet photos' })).toBeVisible();
   await expect(page.getByText('Ready to review · 3 rows · 2 to check')).toBeVisible();

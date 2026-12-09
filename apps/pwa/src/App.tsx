@@ -15,6 +15,7 @@ import { Patients } from './screens/Patients.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Welcome } from './screens/Welcome.tsx';
 import { lazyScreen } from './components/lazy.tsx';
+import { TabBar } from './components/TabBar.tsx';
 
 const Print = lazyScreen(() => import('./screens/Print.tsx').then((m) => m.Print));
 const Imports = lazyScreen(() => import('./screens/Imports.tsx').then((m) => m.Imports));
@@ -58,6 +59,24 @@ export function App() {
     case 'locked':
       return <Lock />;
   }
+  const screen = <Screens />;
+  // The main screens share the bottom tab bar; the pages under Settings keep their back button.
+  const tabbed =
+    route.value === 'home' ||
+    route.value === 'calls' ||
+    route.value === 'patients' ||
+    (route.value === 'approvals' && session.current.value?.user.role === 'doctor');
+  return tabbed ? (
+    <div class="with-tabs">
+      {screen}
+      <TabBar />
+    </div>
+  ) : (
+    screen
+  );
+}
+
+function Screens() {
   const isDoctor = session.current.value?.user.role === 'doctor';
   switch (route.value) {
     case 'calls':

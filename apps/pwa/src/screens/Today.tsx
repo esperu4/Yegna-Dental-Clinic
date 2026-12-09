@@ -8,23 +8,16 @@
  *
  * Week: Monday–Saturday, how full each day is at a glance; tap a day to open it.
  */
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BookingRow, PatientRow, ProcedureRow } from '@yegna/shared/client';
-import { GRID_STEP_MIN, addDays, localDateOf, weekdayName, weekdayOf } from '@yegna/time';
+import { GRID_STEP_MIN, addDays, localDateOf, utcToLocal, weekdayName, weekdayOf } from '@yegna/time';
 import { BookingSheet, type SheetMode } from '../components/BookingSheet.tsx';
 import { QuickPrefs } from '../components/QuickPrefs.tsx';
 import { SyncPill } from '../components/SyncPill.tsx';
 import { BlockList, BlockSheet, DayRuleSheet } from '../components/doctorDay.tsx';
 import { BookingDetails, NoticeList, StatusChip } from '../components/bookingCards.tsx';
 import { locale, t } from '../i18n/index.ts';
-import {
-  useApprovals,
-  useCallList,
-  useDayPlan,
-  usePatients,
-  useProcedures,
-  useWeekPlans,
-} from '../lib/dayData.ts';
+import { useDayPlan, useMinute, usePatients, useProcedures, useWeekPlans } from '../lib/dayData.ts';
 import { formatDate, formatDateRange, formatHourMark, formatTime } from '../lib/format.ts';
 import { go } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
@@ -42,9 +35,21 @@ export function Home() {
 
   return (
     <main class="screen">
-      <header class="bar today-bar">
-        <h1>{t(view === 'week' ? 'week.title' : date === today ? 'home.title' : 'day.title')}</h1>
-        <div class="segmented compact" role="group" aria-label={t('day.view')}>
+      <header class="hero">
+        <div class="hero-row">
+          <SyncPill />
+          <QuickPrefs />
+          <button type="button" class="icon" onClick={() => go('settings')} aria-label={t('nav.settings')}>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-3.2 1.8-1.4-1.8-3.2-2.2.6a7 7 0 0 0-1.6-.9L15.2 5h-3.6l-.4 2.1a7 7 0 0 0-1.6.9l-2.2-.6-1.8 3.2L7.4 12l-1.8 1.4 1.8 3.2 2.2-.6c.5.4 1 .7 1.6.9l.4 2.1h3.6l.4-2.1c.6-.2 1.1-.5 1.6-.9l2.2.6 1.8-3.2Z" />
+            </svg>
+          </button>
+        </div>
+        <div class="hero-title">
+          <h1>{t(view === 'week' ? 'week.title' : date === today ? 'home.title' : 'day.title')}</h1>
+          <LiveClock />
+        </div>
+        <div class="segmented compact hero-seg" role="group" aria-label={t('day.view')}>
           <button type="button" aria-pressed={view === 'day'} onClick={() => setView('day')}>
             {t('day.dayView')}
           </button>
@@ -52,14 +57,8 @@ export function Home() {
             {t('day.weekView')}
           </button>
         </div>
-        <SyncPill />
-        <QuickPrefs />
-        <button type="button" class="icon" onClick={() => go('settings')} aria-label={t('nav.settings')}>
-          ⚙
-        </button>
       </header>
       <div class="content">
-        <WorkLinks />
         <NoticeList onMove={(booking, patient) => setSheet({ kind: 'move', booking, patient })} />
         {view === 'day' ? (
           <DayView
@@ -103,40 +102,14 @@ export function Home() {
   );
 }
 
-/** Shortcuts to the call list (everyone) and approvals (Doctor), with how many are waiting. */
-function WorkLinks() {
-  const isDoctor = session.current.value?.user.role === 'doctor';
-  const calls = useCallList();
-  const approvals = useApprovals(isDoctor);
-  const waiting = approvals?.days.reduce((n, d) => n + d.bookings.length, 0) ?? 0;
+/** The time now on the clinic's clock (ET or 24-hour), ticking each minute. */
+function LiveClock() {
+  useMinute();
   return (
-    <nav class="work-links">
-      <button
-        type="button"
-        class={`secondary${calls?.length ? ' has-items' : ''}`}
-        onClick={() => go('calls')}
-      >
-        {t('calls.nav', { n: calls?.length ?? 0 })}
-      </button>
-      {isDoctor ? (
-        <button
-          type="button"
-          class={`secondary${waiting ? ' has-items' : ''}`}
-          onClick={() => go('approvals')}
-        >
-          {t('approvals.nav', { n: waiting })}
-        </button>
-      ) : null}
-      <button type="button" class="secondary" onClick={() => go('patients')}>
-        {t('patients.nav')}
-      </button>
-      <button type="button" class="secondary" onClick={() => go('print')}>
-        {t('print.nav')}
-      </button>
-      <button type="button" class="secondary" onClick={() => go('imports')}>
-        {t('imports.nav')}
-      </button>
-    </nav>
+    <p class="hero-clock">
+      <span class="live-dot" aria-hidden="true"></span>
+      {t('day.now')} · {formatTime(utcToLocal(Date.now()).minutes)}
+    </p>
   );
 }
 
@@ -159,36 +132,57 @@ function DayView(props: {
 
   return (
     <>
-      <div class="day-picker">
-        <button
-          type="button"
-          class="icon"
-          aria-label={t('day.previous')}
-          onClick={() => props.setDate(addDays(props.date, -1))}
-        >
-          ‹
-        </button>
-        <span data-date={props.date}>
-          {weekdayName(weekdayOf(props.date), locale.value)} · {formatDate(props.date)}
-        </span>
-        <button
-          type="button"
-          class="icon"
-          aria-label={t('day.next')}
-          onClick={() => props.setDate(addDays(props.date, 1))}
-        >
-          ›
-        </button>
-      </div>
+      <section class="day-card">
+        <div class="day-picker">
+          <button
+            type="button"
+            class="icon"
+            aria-label={t('day.previous')}
+            onClick={() => props.setDate(addDays(props.date, -1))}
+          >
+            ‹
+          </button>
+          <span data-date={props.date}>
+            {weekdayName(weekdayOf(props.date), locale.value)} · {formatDate(props.date)}
+          </span>
+          <button
+            type="button"
+            class="icon"
+            aria-label={t('day.next')}
+            onClick={() => props.setDate(addDays(props.date, 1))}
+          >
+            ›
+          </button>
+        </div>
 
-      <div class="day-meta">
-        <p class="counters">
-          {t('day.counts', {
+        <dl
+          class="stats"
+          aria-label={t('day.counts', {
             booked: plan.counts.booked,
             arrived: plan.counts.arrived,
             done: plan.counts.done,
           })}
-        </p>
+        >
+          <div>
+            <dt>{t('day.booked')}</dt>
+            <dd>{plan.counts.booked}</dd>
+          </div>
+          <div class="stat-arrived">
+            <dt>{t('day.arrived')}</dt>
+            <dd>{plan.counts.arrived}</dd>
+          </div>
+          <div class="stat-done">
+            <dt>{t('day.done')}</dt>
+            <dd>{plan.counts.done}</dd>
+          </div>
+        </dl>
+        {props.date !== props.today ? (
+          <button type="button" class="link today-link" onClick={() => props.setDate(props.today)}>
+            {t('day.backToToday')}
+          </button>
+        ) : null}
+      </section>
+      <div class="day-meta">
         {waiting.length ? (
           <div class="waiting" aria-label={t('day.waiting')}>
             <span class="muted small">{t('day.waiting')}</span>
@@ -244,20 +238,26 @@ function DayView(props: {
             : t('day.closed')}
         </p>
       ) : (
-        <Timeline
-          plan={plan}
-          patients={patients}
-          codes={procedures}
-          onSlot={props.onSlot}
-          onOpen={props.onOpen}
-          hidden={attentionIds}
-        />
+        <>
+          {plan.bookings.length === 0 ? <p class="empty-day">{t('day.empty')}</p> : null}
+          <Timeline
+            today={props.today}
+            plan={plan}
+            patients={patients}
+            codes={procedures}
+            onSlot={props.onSlot}
+            onOpen={props.onOpen}
+            hidden={attentionIds}
+          />
+        </>
       )}
     </>
   );
 }
 
 function Timeline(props: {
+  /** Today's date: draws the now line, fades the hours already past, and scrolls to now. */
+  today: string;
   plan: DayPlan;
   patients: Map<string, PatientRow>;
   codes: Map<string, ProcedureRow>;
@@ -267,8 +267,19 @@ function Timeline(props: {
   hidden: ReadonlySet<string>;
 }) {
   const { plan } = props;
+  useMinute();
+  const nowLine = useRef<HTMLDivElement>(null);
+  const isToday = plan.date === props.today;
+  // Opening today's schedule brings the current time into view (once per day shown).
+  useEffect(() => {
+    if (isToday) nowLine.current?.scrollIntoView({ block: 'center' });
+  }, [plan.date]);
   if (plan.day.closed) return null;
   const { openAt, closeAt, lunchStart, lunchEnd } = plan.day;
+  const nowMin = utcToLocal(Date.now()).minutes;
+  // How much of the day is behind us: all of it for past days, up to now for today.
+  const pastUntil =
+    plan.date < props.today ? closeAt : isToday ? Math.min(Math.max(nowMin, openAt), closeAt) : openAt;
   const y = (min: number) => (min - openAt) * PX_PER_MIN;
   const hours: number[] = [];
   for (let m = Math.ceil(openAt / 60) * 60; m <= closeAt; m += 60) hours.push(m);
@@ -288,6 +299,14 @@ function Timeline(props: {
       onClick={slotAt}
       aria-label={t('day.timeline')}
     >
+      {pastUntil > openAt ? (
+        <div class="past" style={{ height: `${y(pastUntil)}px` }} aria-hidden="true"></div>
+      ) : null}
+      {isToday && nowMin >= openAt && nowMin <= closeAt ? (
+        <div class="now-line" ref={nowLine} style={{ top: `${y(nowMin)}px` }} aria-hidden="true">
+          <span>{formatTime(nowMin)}</span>
+        </div>
+      ) : null}
       {hours.map((m, i) => {
         const mark = formatHourMark(m, hours[i - 1]);
         return (
@@ -338,6 +357,9 @@ function Timeline(props: {
               props.onOpen(b.id);
             }}
           >
+            <span class="avatar" aria-hidden="true">
+              {(patient?.name ?? '·').trim().charAt(0).toUpperCase()}
+            </span>
             <span class="booking-name">{patient?.name ?? '…'}</span>
             <StatusChip booking={b} />
             <span class="small booking-when">
@@ -380,31 +402,38 @@ function WeekView(props: { date: string; onDay: (date: string) => void }) {
   if (!plans) return <p class="muted">{t('common.loading')}</p>;
   return (
     <>
-      <div class="day-picker">
-        <button
-          type="button"
-          class="icon"
-          aria-label={t('week.previous')}
-          onClick={() => props.onDay(addDays(monday, -7))}
-        >
-          ‹
-        </button>
-        <span>{formatDateRange(monday, addDays(monday, 5))}</span>
-        <button
-          type="button"
-          class="icon"
-          aria-label={t('week.next')}
-          onClick={() => props.onDay(addDays(monday, 7))}
-        >
-          ›
-        </button>
-      </div>
+      <section class="day-card week-card">
+        <div class="day-picker">
+          <button
+            type="button"
+            class="icon"
+            aria-label={t('week.previous')}
+            onClick={() => props.onDay(addDays(monday, -7))}
+          >
+            ‹
+          </button>
+          <span>{formatDateRange(monday, addDays(monday, 5))}</span>
+          <button
+            type="button"
+            class="icon"
+            aria-label={t('week.next')}
+            onClick={() => props.onDay(addDays(monday, 7))}
+          >
+            ›
+          </button>
+        </div>
+      </section>
       <ul class="week">
         {plans.map((plan) => {
           const fill = fullness(plan);
+          const isToday = plan.date === localDateOf(Date.now());
           return (
-            <li>
-              <button type="button" onClick={() => props.onDay(plan.date)}>
+            <li class={isToday ? 'is-today' : plan.date < localDateOf(Date.now()) ? 'is-past' : undefined}>
+              <button
+                type="button"
+                aria-current={isToday ? 'date' : undefined}
+                onClick={() => props.onDay(plan.date)}
+              >
                 <span class="week-day">
                   <strong>{weekdayName(weekdayOf(plan.date), locale.value)}</strong>
                   <span class="muted small">{formatDate(plan.date)}</span>

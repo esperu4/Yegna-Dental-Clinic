@@ -690,13 +690,6 @@ a.button {
   margin: 0;
 }
 
-/* Shortcuts above the day: call list (everyone) and approvals (Doctor). */
-.work-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 /* Paper templates (PRD §11): A4 landscape, thin black lines, no colour needed. On screen the
    sheet is a scaled preview; printing shows only the sheets. */
 .print-period {
@@ -970,53 +963,7 @@ a.button {
   cursor: zoom-out;
 }
 
-/* Design pass 1 (2026-11-16): the schedule starts higher on the screen. */
-.today-bar {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  grid-template-areas:
-    'title sync settings'
-    'view view prefs';
-  gap: 6px 8px;
-  padding: 8px 8px 8px 16px;
-}
-.today-bar h1 {
-  grid-area: title;
-}
-.today-bar .pill-wrap {
-  grid-area: sync;
-}
-.today-bar > .icon {
-  grid-area: settings;
-}
-.today-bar .segmented {
-  grid-area: view;
-  justify-self: start;
-}
-.today-bar .quick-prefs {
-  grid-area: prefs;
-}
-.work-links {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  margin: 0 -16px;
-  padding: 0 16px 2px;
-  scrollbar-width: none;
-}
-.work-links button {
-  flex: none;
-  min-height: 48px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 0.92rem;
-  background: var(--surface);
-}
-.work-links button.has-items {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--brand-fg);
-  font-weight: 600;
-}
+/* Design pass 1 (2026-11-16); the Today header and shortcuts were replaced in pass 4 (below). */
 .day-picker > span {
   flex: 1;
   text-align: center;
@@ -1115,4 +1062,603 @@ a.button.call-now {
 }
 .row-group .row + .row {
   border-top: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Design pass 4 (2026-12-10): a living schedule. The clinic green leads (shared with the website),
+ * the day has a header with a live clock, a summary card, a now line across the timeline, booking
+ * cards coloured by status, a bottom tab bar for one-handed use, and motion that confirms a touch.
+ * Every motion is off under prefers-reduced-motion.
+ * --------------------------------------------------------------------------------------------- */
+:root {
+  --brand: #0e5c3b;
+  --brand-2: #1f8a57;
+  --signal: #5fc48f;
+  --brand-soft: #e1f2e8;
+  --surface: #f2f7f3;
+  --line: #d3e4d9;
+  --bg-tint: #f7fbf8;
+  --amber: #9a6100;
+  --amber-bg: #fff3d6;
+  --blue: #1e56c2;
+  --blue-bg: #e6eefc;
+  --shadow: 0 1px 2px rgb(16 36 26 / 6%), 0 6px 18px -8px rgb(16 36 26 / 22%);
+  --radius-lg: 20px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #5fc48f;
+    --brand-2: #3fa874;
+    --brand-soft: #173326;
+    --surface: #15221a;
+    --line: #283b30;
+    --bg-tint: #111c15;
+    --amber: #f2c46b;
+    --amber-bg: #3a2f12;
+    --blue: #8fb3ff;
+    --blue-bg: #18253f;
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 20px -10px rgb(0 0 0 / 70%);
+  }
+}
+body {
+  background: var(--bg-tint);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch feedback: everything pressable gives a little. */
+button,
+a.button,
+.booking {
+  transition:
+    transform 0.12s var(--ease),
+    background-color 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+button:active:not(:disabled),
+a.button:active {
+  transform: scale(0.97);
+}
+.primary {
+  box-shadow: 0 6px 16px -8px var(--brand);
+}
+
+/* Today: the header band */
+.hero {
+  position: relative;
+  padding: max(10px, env(safe-area-inset-top)) 12px 44px 20px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(95 196 143 / 35%), transparent 55%),
+    linear-gradient(160deg, #0e5c3b, #0b4a30);
+  color: #fff;
+  border-radius: 0 0 28px 28px;
+}
+.hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hero-row .pill-wrap {
+  margin-right: auto;
+}
+.hero .icon {
+  color: #fff;
+}
+.hero .icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.hero .pill,
+.hero .sync-pill {
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+.hero .sync-pill .dot {
+  background: var(--signal);
+}
+.hero .pill-waiting .dot {
+  background: #f2c46b;
+}
+.hero .pill-offline .dot,
+.hero .pill-problem .dot {
+  background: #ff8a80;
+}
+.hero .pill-details {
+  color: var(--fg);
+  left: 0;
+  right: auto;
+}
+.hero-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 10px 0 12px;
+}
+.hero-title h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.hero-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(255 255 255 / 85%);
+  font-variant-numeric: tabular-nums;
+}
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: breathe 2.4s ease-out infinite;
+}
+@keyframes breathe {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+.hero-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 18%);
+}
+.hero-seg button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 85%);
+}
+.hero-seg button[aria-pressed='true'] {
+  background: #fff;
+  color: #0e5c3b;
+  font-weight: 650;
+}
+.hero + .content {
+  margin-top: -32px;
+  position: relative;
+}
+
+/* Today: the day summary card */
+.day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.day-card .day-picker {
+  font-size: 1.02rem;
+}
+.day-card .today-link {
+  align-self: center;
+  min-height: 40px;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.stats > div {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+}
+.stats .stat-arrived {
+  background: var(--blue-bg);
+}
+.stats .stat-done {
+  background: var(--surface);
+}
+.stats dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.stats dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+.stats .stat-arrived dd {
+  color: var(--blue);
+}
+.stats .stat-done dd {
+  color: var(--fg);
+}
+.empty-day {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  text-align: center;
+  background: var(--bg);
+}
+
+/* Timeline: the past fades, a line marks now. */
+.timeline {
+  background: var(--bg);
+  border-radius: 0 14px 14px 0;
+}
+.past {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 7px,
+    color-mix(in srgb, var(--line) 45%, transparent) 7px 8px
+  );
+}
+.now-line {
+  position: absolute;
+  left: -6px;
+  right: 0;
+  z-index: 2;
+  height: 0;
+  border-top: 2px solid #e5484d;
+  pointer-events: none;
+}
+.now-line::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e5484d;
+  box-shadow: 0 0 0 4px rgb(229 72 77 / 20%);
+}
+.now-line span {
+  position: absolute;
+  right: 4px;
+  top: -11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Booking cards: the status sets the colour, the avatar makes them people. */
+.booking {
+  z-index: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+  padding: 6px 10px 6px 8px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--brand-2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand-soft) 55%, var(--bg));
+  box-shadow: var(--shadow);
+}
+.booking:active {
+  transform: scale(0.985);
+}
+.booking .avatar {
+  grid-row: span 2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.booking-when {
+  grid-column: 2 / -1;
+}
+.booking.status-pending_approval {
+  border-left-color: #d4a106;
+  background: color-mix(in srgb, var(--amber-bg) 70%, var(--bg));
+}
+.booking.status-pending_approval .avatar {
+  background: #d4a106;
+  color: #241a00;
+}
+.booking.status-arrived {
+  border-left-color: var(--blue);
+  background: color-mix(in srgb, var(--blue-bg) 75%, var(--bg));
+}
+.booking.status-arrived .avatar {
+  background: var(--blue);
+  color: #fff;
+}
+.booking.status-done,
+.booking.status-no_show {
+  border-left-color: var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+.booking.status-done .avatar,
+.booking.status-no_show .avatar {
+  background: var(--line);
+  color: var(--muted);
+}
+.booking.status-clash,
+.booking.status-needs_fixing {
+  border-color: var(--danger);
+  border-left-width: 5px;
+}
+.booking.status-clash .avatar,
+.booking.status-needs_fixing .avatar {
+  background: var(--danger);
+  color: #fff;
+}
+.status.status-pending_approval {
+  background: var(--amber-bg);
+  border-color: transparent;
+  color: var(--amber);
+}
+.status.status-arrived {
+  background: var(--blue-bg);
+  border-color: transparent;
+  color: var(--blue);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking {
+    animation: pop-in 0.35s var(--ease) both;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+/* The + button sits above the tab bar. */
+.fab {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  background: linear-gradient(150deg, var(--brand-2), var(--brand));
+  box-shadow:
+    0 10px 24px -8px rgb(14 92 59 / 70%),
+    0 2px 4px rgb(0 0 0 / 15%);
+  z-index: 6;
+}
+.with-tabs .fab {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+/* Bottom tab bar */
+.with-tabs {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.tab {
+  flex: 1;
+  max-width: 120px;
+  min-height: 56px;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted);
+}
+.tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 30px;
+  border-radius: 999px;
+  transition: background-color 0.25s var(--ease);
+}
+.tab svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-label {
+  font-size: 0.72rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.tab[aria-current='page'] {
+  color: var(--brand);
+  font-weight: 650;
+}
+.tab[aria-current='page'] .tab-icon {
+  background: var(--brand-soft);
+}
+.badge {
+  position: absolute;
+  top: -3px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .badge {
+    animation: pop-in 0.3s var(--ease) both;
+  }
+}
+
+/* Sheets slide up; the backdrop fades. */
+.sheet-backdrop {
+  z-index: 20;
+  background: rgb(6 20 13 / 45%);
+}
+.sheet {
+  border-radius: 24px 24px 0 0;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 40px -12px rgb(0 0 0 / 35%);
+}
+.grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: -6px auto 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.more-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-backdrop {
+    animation: fade-in 0.2s ease-out both;
+  }
+  .sheet {
+    animation: slide-up 0.28s var(--ease) both;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(48px);
+  }
+}
+
+/* Week: today stands out, past days step back, the meters fill on open. */
+.week li > button {
+  border-radius: 16px;
+  background: var(--bg);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  min-height: 64px;
+}
+.week li.is-today > button {
+  border: 2px solid var(--brand);
+}
+.week li.is-past > button {
+  opacity: 0.6;
+  box-shadow: none;
+}
+.meter {
+  height: 10px;
+  border-radius: 999px;
+}
+.meter span {
+  background: linear-gradient(90deg, var(--brand-2), var(--signal));
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meter span {
+    animation: grow 0.6s var(--ease) both;
+    transform-origin: left;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Other screens: the same family of surfaces */
+.bar {
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  z-index: 4;
+}
+.list li {
+  background: var(--bg);
+  border-radius: 16px;
+}
+.attention {
+  border-radius: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The Doctor's day tools: small outlined buttons, not underlined links. */
+.day-tools {
+  gap: 8px;
+}
+.day-tools .link {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  text-decoration: none;
+  font-weight: 600;
+}
+.week-card {
+  padding: 6px 8px;
 }

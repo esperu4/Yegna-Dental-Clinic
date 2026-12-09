@@ -73,7 +73,8 @@ export function useAllPatients(): PatientRow[] | undefined {
 }
 
 /** The current minute, ticking: lists that depend on the time of day re-read when it changes. */
-function useMinute(): number {
+/** The current minute, ticking while the screen is open (live clock, now line, call list). */
+export function useMinute(): number {
   const [minute, setMinute] = useState(() => Math.floor(Date.now() / 60_000));
   useEffect(() => {
     const timer = setInterval(() => setMinute(Math.floor(Date.now() / 60_000)), 15_000);
