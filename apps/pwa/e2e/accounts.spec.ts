@@ -62,7 +62,7 @@ test('Doctor sets up the clinic, adds Staff; Staff enrols; Doctor revokes the ph
   // Add a Staff account
   await doctor.getByRole('button', { name: 'Settings' }).click();
   await doctor.getByRole('button', { name: /Staff accounts/ }).click();
-  await doctor.getByLabel('Your name').fill('Hana');
+  await doctor.getByLabel('Staff name').fill('Hana');
   await doctor.getByLabel('PIN (4–6 digits)').fill('1234');
   await doctor.getByRole('button', { name: 'Add Staff' }).click();
   await expect(doctor.getByText(/too easy to guess/)).toBeVisible();

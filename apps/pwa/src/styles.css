@@ -147,6 +147,16 @@ select:focus-visible {
   text-align: start;
   background: var(--surface);
 }
+/* A row that opens a page: label at the start, the chevron at the far edge. */
+.row:has(> span[aria-hidden='true']) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.row > span[aria-hidden='true'] {
+  color: var(--muted);
+}
 
 .field {
   display: flex;
@@ -273,6 +283,19 @@ fieldset.card legend {
   color: #ffffff;
   font-weight: 700;
 }
+/* A list item that is one big button (e.g. a patient): the button is the card. */
+.list li.link-item {
+  padding: 0;
+  border: none;
+}
+.list li.link-item > .row {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
 .list li.inactive {
   opacity: 0.6;
 }
@@ -340,12 +363,22 @@ fieldset.card legend {
   pointer-events: none;
 }
 .hour span {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 60px;
   font-size: 0.75rem;
+  line-height: 1.2;
   color: var(--muted);
-  transform: translateY(-50%);
+  transform: translateY(-0.6em);
   background: var(--bg);
+}
+.hour b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.hour small {
+  font-size: 0.75rem;
 }
 .band {
   position: absolute;
@@ -373,9 +406,11 @@ fieldset.card legend {
   left: 4px;
   right: 4px;
   min-height: 40px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  /* Same shape for every card: name and status on the first line, time and procedure below. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: baseline;
   gap: 2px 8px;
   padding: 4px 8px;
   text-align: left;
@@ -386,6 +421,13 @@ fieldset.card legend {
 }
 .booking-name {
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.booking-when {
+  grid-column: 1 / -1;
 }
 .booking.provisional {
   border-style: dashed;

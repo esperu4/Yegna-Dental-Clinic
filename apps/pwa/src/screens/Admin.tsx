@@ -80,7 +80,7 @@ export function Users() {
   return (
     <Screen title={t('settings.users')} back={back}>
       <form onSubmit={add} class="stack card">
-        <Field label={t('field.name')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        <Field label={t('users.field.name')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
         <PinField label={t('field.pin')} value={pin} onInput={setPin} />
         <button type="submit" class="primary" disabled={busy}>
           {t('users.add')}

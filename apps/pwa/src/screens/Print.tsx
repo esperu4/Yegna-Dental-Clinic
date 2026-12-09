@@ -92,12 +92,12 @@ export function Print() {
           ))}
         </div>
         <p class="muted">{t(`print.template.${template}.about`)}</p>
-        <div class="pair">
-          <button type="button" class="secondary" onClick={() => step(-1)} aria-label={t('print.previous')}>
+        <div class="day-picker">
+          <button type="button" class="icon" onClick={() => step(-1)} aria-label={t('print.previous')}>
             ‹
           </button>
-          <strong class="print-period">{layout.title}</strong>
-          <button type="button" class="secondary" onClick={() => step(1)} aria-label={t('print.next')}>
+          <span class="print-period">{layout.title}</span>
+          <button type="button" class="icon" onClick={() => step(1)} aria-label={t('print.next')}>
             ›
           </button>
         </div>

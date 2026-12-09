@@ -57,4 +57,23 @@ test('screens for design review', async ({ page }) => {
   await shot('06-calls');
   await page.goto('/#/approvals');
   await shot('07-approvals');
+  for (const route of ['imports', 'print', 'holidays', 'hours', 'procedures', 'users', 'devices', 'wizard']) {
+    await page.goto(`/#/${route}`);
+    await expect(page.locator('.loading')).toHaveCount(0);
+    await shot(`08-${route}`);
+  }
+
+  // The same main screens in Amharic: Ge'ez text runs longer and is where layouts break first.
+  await page.goto('/');
+  await openDay(page, 1);
+  await page.getByRole('button', { name: 'Switch language' }).click();
+  await expect(page.getByRole('button', { name: /ቋንቋ ቀይር/ })).toBeVisible();
+  await shot('10-am-day');
+  await page.locator('.booking').first().click();
+  await shot('11-am-booking-details');
+  for (const route of ['patients', 'settings', 'calls', 'imports', 'print']) {
+    await page.goto(`/#/${route}`);
+    await expect(page.locator('.loading')).toHaveCount(0);
+    await shot(`12-am-${route}`);
+  }
 });

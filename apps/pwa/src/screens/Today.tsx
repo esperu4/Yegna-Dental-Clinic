@@ -25,7 +25,7 @@ import {
   useProcedures,
   useWeekPlans,
 } from '../lib/dayData.ts';
-import { formatDate, formatTime } from '../lib/format.ts';
+import { formatDate, formatDateRange, formatHourMark, formatTime } from '../lib/format.ts';
 import { go } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
 import { type DayPlan, dayRange, needsAttention, startMinOf } from '../lib/schedule.ts';
@@ -288,11 +288,17 @@ function Timeline(props: {
       onClick={slotAt}
       aria-label={t('day.timeline')}
     >
-      {hours.map((m) => (
-        <div class="hour" style={{ top: `${y(m)}px` }} aria-hidden="true">
-          <span>{formatTime(m)}</span>
-        </div>
-      ))}
+      {hours.map((m, i) => {
+        const mark = formatHourMark(m, hours[i - 1]);
+        return (
+          <div class="hour" style={{ top: `${y(m)}px` }} aria-hidden="true">
+            <span>
+              <b>{mark.time}</b>
+              {mark.period ? <small>{mark.period}</small> : null}
+            </span>
+          </div>
+        );
+      })}
       {lunchStart !== null && lunchEnd !== null ? (
         <div
           class="band lunch"
@@ -333,11 +339,11 @@ function Timeline(props: {
             }}
           >
             <span class="booking-name">{patient?.name ?? '…'}</span>
-            <span class="small">
+            <StatusChip booking={b} />
+            <span class="small booking-when">
               {formatTime(start)}
               {procedure ? ` · ${procedure.code}` : ''}
             </span>
-            <StatusChip booking={b} />
           </button>
         );
       })}
@@ -383,9 +389,7 @@ function WeekView(props: { date: string; onDay: (date: string) => void }) {
         >
           ‹
         </button>
-        <span>
-          {formatDate(monday)} – {formatDate(addDays(monday, 5))}
-        </span>
+        <span>{formatDateRange(monday, addDays(monday, 5))}</span>
         <button
           type="button"
           class="icon"

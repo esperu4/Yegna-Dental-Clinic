@@ -43,7 +43,7 @@ export async function staffPhone(
 ): Promise<Page> {
   await doctor.getByRole('button', { name: 'Settings' }).click();
   await doctor.getByRole('button', { name: /Staff accounts/ }).click();
-  await doctor.getByLabel('Your name').fill(name);
+  await doctor.getByLabel('Staff name').fill(name);
   await doctor.getByLabel('PIN (4–6 digits)').fill(pin);
   await doctor.getByRole('button', { name: 'Add Staff' }).click();
   await expect(doctor.getByRole('listitem').filter({ hasText: name })).toBeVisible();

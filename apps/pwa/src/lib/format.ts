@@ -1,11 +1,14 @@
 /** Dates and times in the user's calendar and language (PRD §6). All logic lives in @yegna/time. */
 import {
+  type EtPeriod,
   formatEthiopianDate,
   formatEtTime,
   formatIsoDate,
   formatLocalTime,
   parseIsoDate,
+  periodLabel,
   toEthiopian,
+  toEtTime,
   utcToLocal,
 } from '@yegna/time';
 import { calendarPref, locale } from '../i18n/index.ts';
@@ -20,6 +23,34 @@ export function formatTime(localMinutes: number): string {
   return calendarPref.value === 'ethiopian'
     ? formatEtTime(localMinutes, locale.value)
     : formatLocalTime(localMinutes);
+}
+
+/** A date range without repeating the year: "Hidar 28 – Tahsas 3, 2019". */
+export function formatDateRange(fromDate: string, toDate: string): string {
+  if (calendarPref.value !== 'ethiopian') return `${formatDate(fromDate)} – ${formatDate(toDate)}`;
+  const from = toEthiopian(parseIsoDate(fromDate));
+  const to = toEthiopian(parseIsoDate(toDate));
+  const first = formatEthiopianDate(from, locale.value);
+  const start = from.year === to.year ? first.slice(0, -`, ${from.year}`.length) : first;
+  return `${start} – ${formatEthiopianDate(to, locale.value)}`;
+}
+
+/**
+ * An hour mark on the day timeline. In ET the period (morning, afternoon…) is shown only where it
+ * changes, so the column reads "3:00 morning, 4:00, 5:00, 6:00 midday…" instead of repeating it.
+ */
+export function formatHourMark(
+  localMinutes: number,
+  previousMinutes: number | undefined,
+): { time: string; period?: string } {
+  if (calendarPref.value !== 'ethiopian') return { time: formatLocalTime(localMinutes) };
+  const now = toEtTime(localMinutes);
+  const before: EtPeriod | undefined =
+    previousMinutes === undefined ? undefined : toEtTime(previousMinutes).period;
+  return {
+    time: `${now.hour}:${String(now.minute).padStart(2, '0')}`,
+    ...(now.period !== before ? { period: periodLabel(now.period, locale.value) } : {}),
+  };
 }
 
 export function formatInstant(utcMs: number): string {

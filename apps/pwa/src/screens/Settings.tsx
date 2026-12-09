@@ -42,7 +42,8 @@ export function Settings() {
           <div class="row-group">
             {DOCTOR_LINKS.map(([to, label]) => (
               <button type="button" class="row" onClick={() => go(to)}>
-                {t(label)} ›
+                <span>{t(label)}</span>
+                <span aria-hidden="true">›</span>
               </button>
             ))}
           </div>

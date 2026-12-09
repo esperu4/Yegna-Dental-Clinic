@@ -67,7 +67,7 @@ function PatientList() {
       ) : null}
       <ul class="list patient-list" aria-label={t('patients.title')}>
         {found.slice(0, LIST_LIMIT).map((p) => (
-          <li>
+          <li class="link-item">
             <button type="button" class="row" onClick={() => go('patients', p.id)}>
               <span class="grow">
                 <strong>{p.name}</strong>

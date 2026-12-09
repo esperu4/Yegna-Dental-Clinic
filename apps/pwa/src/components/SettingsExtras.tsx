@@ -121,7 +121,8 @@ export function ChangeMyPin() {
   if (!open) {
     return (
       <button type="button" class="row" onClick={() => setOpen(true)}>
-        {t('settings.changePin')} ›
+        <span>{t('settings.changePin')}</span>
+        <span aria-hidden="true">›</span>
       </button>
     );
   }

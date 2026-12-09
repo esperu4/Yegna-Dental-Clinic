@@ -63,6 +63,7 @@ export const en = {
   'settings.devices': 'Phones',
 
   'users.add': 'Add Staff',
+  'users.field.name': 'Staff name',
   'users.disable': 'Disable',
   'users.enable': 'Enable',
   'users.resetPin': 'New PIN',
@@ -475,6 +476,7 @@ export const am: Record<MessageKey, string> = {
   'settings.devices': 'ስልኮች',
 
   'users.add': 'ሠራተኛ ጨምር',
+  'users.field.name': 'የሠራተኛው ስም',
   'users.disable': 'አቦዝን',
   'users.enable': 'አንቃ',
   'users.resetPin': 'አዲስ ፒን',
