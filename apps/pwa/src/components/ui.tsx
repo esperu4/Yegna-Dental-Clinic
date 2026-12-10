@@ -1,5 +1,5 @@
 import type { ComponentChildren, InputHTMLAttributes } from 'preact';
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ApiErrorCode } from '@yegna/shared/client';
 import { type MessageKey, locale, t } from '../i18n/index.ts';
 import { ApiError } from '../lib/api.ts';
@@ -32,11 +32,17 @@ export function Screen(props: { title: string; children: ComponentChildren; back
 export function Field(
   props: { label: string; hint?: string; error?: string | null } & InputHTMLAttributes<HTMLInputElement>,
 ) {
-  const { label, hint, error, ...input } = props;
+  const { label, hint, error, autoFocus, ...input } = props;
+  // The autofocus attribute only works when a page first loads; fields in sheets and screens
+  // that open later are focused here, right after they appear (so typing starts at once).
+  const ref = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, []);
   return (
     <label class="field">
       <span class="label">{label}</span>
-      <input {...input} aria-invalid={error ? true : undefined} />
+      <input {...input} ref={ref} aria-invalid={error ? true : undefined} />
       {error ? <span class="error">{error}</span> : hint ? <span class="hint">{hint}</span> : null}
     </label>
   );
@@ -65,6 +71,7 @@ export function PinField(props: {
 
 const ERROR_KEYS: Partial<Record<ApiErrorCode | 'offline' | 'server_error', MessageKey>> = {
   invalid_credentials: 'error.invalidCredentials',
+  invite_invalid: 'join.invalid',
   already_set_up: 'error.alreadySetUp',
   setup_disabled: 'error.setupDisabled',
   offline: 'error.offline',

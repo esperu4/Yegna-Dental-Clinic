@@ -315,7 +315,8 @@ fieldset.card legend {
 }
 .step-title {
   color: var(--fg);
-  font-size: 1.15rem;
+  font-size: 1.3rem;
+  margin: 6px 0 0;
 }
 .actions.spread {
   justify-content: space-between;
@@ -1661,4 +1662,266 @@ a.button:active {
 }
 .week-card {
   padding: 6px 8px;
+}
+
+/* Onboarding (2026-12-10): tap your name, invite links with a QR code, one-tap procedures. */
+.welcome-lead {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.name-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.name-pick {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  text-align: start;
+  font-weight: 600;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font-weight: 700;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 1.15rem;
+}
+.invite-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.invite-card h2 {
+  margin: 0;
+  color: var(--fg);
+  font-size: 1.15rem;
+}
+.invite-card p {
+  margin: 0;
+}
+.invite-qr {
+  align-self: center;
+  width: min(220px, 70vw);
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+.invite-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.invite-card .actions {
+  flex-wrap: wrap;
+}
+.invite-url {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.quick-add p {
+  margin: 0 0 6px;
+}
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.quick-chip {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px dashed var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+.progress {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.progress span {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.3s var(--ease);
+}
+.progress span.on {
+  background: var(--brand-2);
+}
+.wizard-actions {
+  margin-top: 8px;
+}
+
+/* Signed-out screens: the green band with the mark and title, the form on a raised card. */
+.auth {
+  min-height: 100dvh;
+  background: var(--bg-tint);
+}
+.auth-hero {
+  padding: max(12px, env(safe-area-inset-top)) 16px 64px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(95 196 143 / 35%), transparent 55%),
+    linear-gradient(160deg, #0e5c3b, #0b4a30);
+  border-radius: 0 0 32px 32px;
+}
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 48px;
+}
+.auth-top .icon,
+.auth-top .link {
+  color: #fff;
+}
+.auth-brand {
+  font-weight: 650;
+  opacity: 0.9;
+}
+.auth-hero .welcome-mark {
+  color: #fff;
+  padding-top: 8px;
+}
+.auth-hero h1 {
+  margin: 8px auto 4px;
+  max-width: 420px;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.auth-hero p {
+  margin: 0 auto;
+  max-width: 380px;
+  color: rgb(255 255 255 / 85%);
+}
+.auth-card {
+  position: relative;
+  max-width: 440px;
+  margin: -40px auto 24px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.auth-card .welcome-lead {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .auth-card {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-card {
+    animation: slide-up 0.35s var(--ease) both;
+  }
+}
+
+/* Wide screens (a tablet or a desk computer): the tab bar and + stay with the 560 px column. */
+@media (min-width: 600px) {
+  .tabbar {
+    left: 50%;
+    right: auto;
+    width: 560px;
+    transform: translateX(-50%);
+    border: 1px solid var(--line);
+    border-bottom: none;
+    border-radius: 20px 20px 0 0;
+  }
+  .fab {
+    right: calc(50% - 280px + 16px);
+  }
+}
+
+/* Short bookings (under about 40 minutes): everything on one line, so nothing is cut off. */
+.booking.short {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'av name when st';
+  align-items: center;
+  align-content: center;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.booking.short .avatar {
+  grid-area: av;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+}
+.booking.short .booking-name {
+  grid-area: name;
+}
+.booking.short .booking-when {
+  grid-area: when;
+  white-space: nowrap;
+}
+.booking.short .status {
+  grid-area: st;
+}
+
+/* PIN fields: big, spaced digits, easy to check at a glance. */
+input[type='password'][inputmode='numeric'] {
+  font-size: 1.5rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+/* Nothing to do: a calm, finished state rather than a stray line of grey text. */
+.empty-state {
+  margin: 24px 0 0;
+  padding: 36px 20px 28px;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+}
+.empty-state::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 1.4rem;
+  font-weight: 700;
 }

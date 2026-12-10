@@ -36,10 +36,14 @@ export const enrolRequest = z.object({
 });
 export type EnrolRequest = z.infer<typeof enrolRequest>;
 
+/**
+ * A new Staff account. Without a PIN the Doctor gets an invite link instead, and the Staff member
+ * chooses their own PIN when they open it (POST /join).
+ */
 export const createUserRequest = z.object({
   id: uuidv7Schema,
   name: nameSchema,
-  pin: newPinSchema,
+  pin: newPinSchema.optional(),
 });
 export type CreateUserRequest = z.infer<typeof createUserRequest>;
 
@@ -60,6 +64,38 @@ export const updateMeRequest = z
   .object({ locale: z.enum(LOCALES).optional(), calendar: z.enum(CALENDARS).optional() })
   .refine((v) => Object.keys(v).length > 0, 'empty');
 export type UpdateMeRequest = z.infer<typeof updateMeRequest>;
+
+/** An invite token from a link (`#/join/<token>`): 32 random bytes, base64url. */
+const inviteTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,64}$/);
+
+/** Who an invite is for, before the PIN is chosen. */
+export const joinInfoRequest = z.object({ token: inviteTokenSchema });
+export type JoinInfoRequest = z.infer<typeof joinInfoRequest>;
+export interface JoinInfo {
+  name: string;
+  role: (typeof ROLES)[number];
+}
+
+/**
+ * Opening an invite: choose a PIN and sign this phone in. Six digits for everyone who joins this
+ * way, since the sign-in screen lists names (privacy review 2026-12-10, ADR 0005).
+ */
+export const joinRequest = z.object({
+  token: inviteTokenSchema,
+  pin: doctorPinSchema,
+  deviceLabel: deviceLabelSchema,
+});
+export type JoinRequest = z.infer<typeof joinRequest>;
+
+/** A one-time invite link's token and when it stops working (ms). */
+export interface Invite {
+  token: string;
+  expiresAt: number;
+}
+
+/** English text the Doctor typed, to be shown in Amharic too (procedure and holiday names). */
+export const translateRequest = z.object({ text: z.string().trim().min(1).max(120) });
+export type TranslateRequest = z.infer<typeof translateRequest>;
 
 export interface SessionUser {
   id: string;
@@ -100,6 +136,8 @@ export type ApiErrorCode =
   | 'cannot_change_self'
   | 'conflict'
   | 'not_configured'
+  /** An invite link that was already used, replaced by a newer one, or is past its 7 days. */
+  | 'invite_invalid'
   /** App upload of an import: the uploader must have linked Telegram (the photo is kept there). */
   | 'telegram_not_linked'
   | 'too_large';

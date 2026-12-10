@@ -20,7 +20,7 @@ async function openSheetFor(page: Page, phoneStart: string, name: string) {
 test('schedule: approval, card actions, lunch warning, week view, header switches', async ({ browser }) => {
   const doctor = await (await browser.newContext()).newPage();
   await doctorPhone(doctor, 'Schedule test phone');
-  const staff = await staffPhone(browser, doctor, 'Meron', '4826');
+  const staff = await staffPhone(browser, doctor, 'Meron', '482691');
   await expect(staff.getByRole('heading', { name: 'Today' })).toBeVisible();
 
   // Staff book a new patient: it waits for the Doctor's approval (PRD §10).

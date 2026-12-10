@@ -4,7 +4,7 @@
  */
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { devices, telegramLinkCodes, users } from '@yegna/db';
+import { devices, invites, telegramLinkCodes, users } from '@yegna/db';
 import {
   type DeviceInfo,
   createUserRequest,
@@ -19,6 +19,7 @@ import { type AppEnv, fail, parseBody } from '../lib/http.ts';
 import { clearAttempts } from '../lib/rateLimit.ts';
 import { requireDevice, requireDoctor } from '../lib/session.ts';
 import { enrolKeyForName } from './auth.ts';
+import { createInvite } from './invites.ts';
 
 export const admin = new Hono<AppEnv>();
 admin.use('*', requireDevice, requireDoctor);
@@ -80,7 +81,8 @@ admin.post('/users', async (c) => {
   const session = c.get('session');
   if (await nameTaken(db, body.name)) return fail(c, 409, 'name_taken');
   const now = Date.now();
-  const { hash, salt } = await hashPin(body.pin);
+  // Without a PIN the person chooses their own from an invite link (see invites.ts).
+  const pin = body.pin ? await hashPin(body.pin) : null;
   try {
     await db.batch([
       bumpVersion(db),
@@ -88,8 +90,8 @@ admin.post('/users', async (c) => {
         id: body.id,
         name: body.name,
         role: 'staff',
-        pinHash: hash,
-        pinSalt: salt,
+        pinHash: pin?.hash ?? null,
+        pinSalt: pin?.salt ?? null,
         version: CURRENT_VERSION,
         updatedAt: now,
         updatedBy: session.user.id,
@@ -100,7 +102,8 @@ admin.post('/users', async (c) => {
     if (isUniqueViolation(err)) return fail(c, 409, 'conflict');
     throw err;
   }
-  return c.json({ id: body.id, name: body.name, role: 'staff', disabledAt: null }, 201);
+  const invite = pin ? undefined : await createInvite(db, body.id, 'staff', now);
+  return c.json({ id: body.id, name: body.name, role: 'staff', disabledAt: null, invite }, 201);
 });
 
 admin.patch('/users/:id', async (c) => {
@@ -150,6 +153,9 @@ admin.patch('/users/:id', async (c) => {
         updatedBy: session.user.id,
       })
       .where(eq(users.id, id)),
+    // Disabling someone or resetting their PIN voids their open invite links (privacy review
+    // 2026-12-10: a re-enabled person's old link must not work again).
+    db.delete(invites).where(and(eq(invites.userId, id), body.disabled || pin ? sql`1` : sql`0`)),
     // Disabling a user drops their unused Telegram link codes.
     db
       .delete(telegramLinkCodes)

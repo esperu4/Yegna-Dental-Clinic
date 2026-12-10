@@ -18,7 +18,7 @@ import { BlockList, BlockSheet, DayRuleSheet } from '../components/doctorDay.tsx
 import { BookingDetails, NoticeList, StatusChip } from '../components/bookingCards.tsx';
 import { locale, t } from '../i18n/index.ts';
 import { useDayPlan, useMinute, usePatients, useProcedures, useWeekPlans } from '../lib/dayData.ts';
-import { formatDate, formatDateRange, formatHourMark, formatTime } from '../lib/format.ts';
+import { formatDate, formatDateRange, formatHourMark, formatTime, initialOf } from '../lib/format.ts';
 import { go } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
 import { type DayPlan, dayRange, needsAttention, startMinOf } from '../lib/schedule.ts';
@@ -270,9 +270,13 @@ function Timeline(props: {
   useMinute();
   const nowLine = useRef<HTMLDivElement>(null);
   const isToday = plan.date === props.today;
-  // Opening today's schedule brings the current time into view (once per day shown).
+  // Opening today's schedule brings the current time into view, only if it is below the fold, and
+  // only as far as needed: the header and the day's counts stay on screen when they can.
   useEffect(() => {
-    if (isToday) nowLine.current?.scrollIntoView({ block: 'center' });
+    const line = nowLine.current;
+    if (!isToday || !line) return;
+    const bottom = line.getBoundingClientRect().top + 140 - window.innerHeight;
+    if (bottom > 0) window.scrollBy({ top: bottom });
   }, [plan.date]);
   if (plan.day.closed) return null;
   const { openAt, closeAt, lunchStart, lunchEnd } = plan.day;
@@ -345,7 +349,7 @@ function Timeline(props: {
         return (
           <button
             type="button"
-            class={`booking status-${b.status}${(b as { provisional?: boolean }).provisional ? ' provisional' : ''}`}
+            class={`booking status-${b.status}${(b as { provisional?: boolean }).provisional ? ' provisional' : ''}${b.durationMin * PX_PER_MIN < 64 ? ' short' : ''}`}
             style={{
               top: `${y(start)}px`,
               height: `${Math.max(b.durationMin * PX_PER_MIN, 40)}px`,
@@ -358,7 +362,7 @@ function Timeline(props: {
             }}
           >
             <span class="avatar" aria-hidden="true">
-              {(patient?.name ?? '·').trim().charAt(0).toUpperCase()}
+              {initialOf(patient?.name)}
             </span>
             <span class="booking-name">{patient?.name ?? '…'}</span>
             <StatusChip booking={b} />

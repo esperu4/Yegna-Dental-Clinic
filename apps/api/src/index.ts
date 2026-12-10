@@ -6,6 +6,7 @@ import type { AppEnv } from './lib/http.ts';
 import { admin } from './routes/admin.ts';
 import { auth } from './routes/auth.ts';
 import { importRoutes } from './routes/imports.ts';
+import { inviteRoutes } from './routes/invites.ts';
 import { patientBotRoutes } from './routes/patientBot.ts';
 import { sync } from './routes/sync.ts';
 import { telegram } from './routes/telegram.ts';
@@ -59,6 +60,7 @@ app.route('/sync', sync);
 app.route('/', telegram);
 app.route('/', importRoutes);
 app.route('/', patientBotRoutes);
+app.route('/', inviteRoutes);
 
 app.notFound((c) => c.json({ error: 'not_found' }, 404));
 app.onError((err, c) => {

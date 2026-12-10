@@ -44,9 +44,43 @@ export const EMPTY_PROCEDURE: ProcedureInput = {
   active: true,
 };
 
+/**
+ * Common procedures the Doctor adds with one tap during setup, named in both languages by hand (no
+ * machine translation). Durations are starting points; the Doctor changes them like any other.
+ */
+export const COMMON_PROCEDURES: readonly Omit<ProcedureInput, 'color' | 'active'>[] = [
+  { nameEn: 'Check-up', nameAm: 'ምርመራ', code: 'CH', durationMin: 30 },
+  { nameEn: 'Cleaning', nameAm: 'የጥርስ ማጽዳት', code: 'CL', durationMin: 45 },
+  { nameEn: 'Filling', nameAm: 'መሙላት', code: 'FI', durationMin: 60 },
+  { nameEn: 'Extraction', nameAm: 'መንቀል', code: 'EX', durationMin: 45 },
+  { nameEn: 'Root canal', nameAm: 'የጥርስ ስር ሕክምና', code: 'RC', durationMin: 90 },
+  { nameEn: 'Whitening', nameAm: 'ጥርስ ማንጣት', code: 'WH', durationMin: 60 },
+  { nameEn: 'Consultation', nameAm: 'ምክክር', code: 'CO', durationMin: 30 },
+];
+
 /** Codes are short labels on paper sheets and chips: trimmed, Latin letters upper-cased. */
 export function normalizeCode(code: string): string {
   return code.trim().toUpperCase();
+}
+
+/**
+ * A short code suggested from the English name, not taken by another procedure: the initials
+ * ("Implant check" → "IC"), else the first letters ("Scaling" → "SC", "SCA"), else with a digit.
+ */
+export function suggestCode(english: string, taken: ReadonlySet<string>): string {
+  const words = english.toUpperCase().match(/[A-Z]+/g) ?? [];
+  if (!words.length) return '';
+  const letters = words.join('');
+  const candidates = [
+    words
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3),
+    letters.slice(0, 2),
+    letters.slice(0, 3),
+    ...Array.from({ length: 9 }, (_, i) => `${letters.slice(0, 2)}${i + 1}`),
+  ];
+  return candidates.find((c) => c.length >= 2 && !taken.has(c)) ?? '';
 }
 
 /**

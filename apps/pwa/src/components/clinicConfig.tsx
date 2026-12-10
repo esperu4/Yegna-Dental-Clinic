@@ -13,6 +13,7 @@ import { db } from '../lib/db.ts';
 import { formatTime } from '../lib/format.ts';
 import { live, useLive } from '../lib/live.ts';
 import {
+  COMMON_PROCEDURES,
   DURATION_CHOICES,
   EMPTY_PROCEDURE,
   PROCEDURE_COLORS,
@@ -21,8 +22,10 @@ import {
   procedureFields,
   procedureProblems,
   sortProcedures,
+  suggestCode,
 } from '../lib/procedures.ts';
 import { preferences } from '../lib/preferences.ts';
+import { session } from '../lib/session.ts';
 import { sync } from '../lib/sync.ts';
 import {
   STANDARD_DAY,
@@ -211,8 +214,33 @@ export function ProcedureManager() {
     });
   }
 
+  const taken = new Set(procedures.map((p) => p.code));
+  const quick = COMMON_PROCEDURES.filter((c) => !taken.has(c.code));
+  function quickAdd(c: (typeof COMMON_PROCEDURES)[number], i: number) {
+    void run(async () => {
+      const color = PROCEDURE_COLORS[(procedures!.length + i) % PROCEDURE_COLORS.length]!;
+      await sync.write(
+        'procedures',
+        'create',
+        procedureFields({ ...c, color, active: true }, nextSort(procedures!)),
+      );
+    });
+  }
+
   return (
     <div class="stack">
+      {quick.length ? (
+        <div class="quick-add">
+          <p class="muted small">{t('procedures.quickAdd')}</p>
+          <div class="quick-chips">
+            {quick.map((c, i) => (
+              <button type="button" class="quick-chip" disabled={busy} onClick={() => quickAdd(c, i)}>
+                + {locale.value === 'am' ? c.nameAm : c.nameEn}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {procedures.length === 0 && !editing ? <p class="muted">{t('procedures.empty')}</p> : null}
       <ul class="list">
         {procedures.map((p) =>
@@ -264,7 +292,17 @@ export function ProcedureManager() {
         <button
           type="button"
           class="secondary"
-          onClick={() => setEditing({ id: null, input: EMPTY_PROCEDURE })}
+          onClick={() =>
+            setEditing({
+              id: null,
+              input: {
+                ...EMPTY_PROCEDURE,
+                color:
+                  PROCEDURE_COLORS.find((c) => !procedures.some((p) => p.color === c)) ??
+                  EMPTY_PROCEDURE.color,
+              },
+            })
+          }
         >
           + {t('procedures.add')}
         </button>
@@ -283,9 +321,39 @@ function ProcedureForm(props: {
   const [input, setInput] = useState<ProcedureInput>(props.editing.input);
   const [shown, setShown] = useState(false);
   const { busy, error, run } = useAction();
-  const problems = procedureProblems(input, props.others);
+  // Writing only in English is enough: an empty Amharic name falls back to the English one.
+  const final = { ...input, nameAm: input.nameAm.trim() || input.nameEn.trim() };
+  const problems = procedureProblems(final, props.others);
   const problem = (field: keyof ProcedureInput) => (shown && problems[field] ? t(problems[field]!) : null);
-  const set = (patch: Partial<ProcedureInput>) => setInput({ ...input, ...patch });
+  const set = (patch: Partial<ProcedureInput>) => setInput((now) => ({ ...now, ...patch }));
+  // The Doctor writes in English; the Amharic name is suggested by the server (Workers AI) when the
+  // English field is left, unless the Doctor already wrote one. Offline, it simply stays empty.
+  const [suggested, setSuggested] = useState(false);
+  async function suggestAmharic(english: string, toCodeField: boolean) {
+    // The code too, if the Doctor has not chosen one and is not typing one right now: from the
+    // English name's initials. Applied only if the field is still empty when it lands.
+    const code = suggestCode(english, new Set(props.others.map((o) => o.code)));
+    if (code && !toCodeField) {
+      setInput((now) => (now.code.trim() ? now : { ...now, code }));
+    }
+    if (!english.trim() || (input.nameAm.trim() && !suggested)) return;
+    try {
+      const { text } = await session.authed<{ text: string | null }>('/translate', {
+        body: { text: english },
+      });
+      if (!text) return;
+      let applied = false;
+      setInput((now) => {
+        // The Doctor typed an Amharic name meanwhile: theirs wins.
+        if (now.nameAm.trim() && now.nameAm !== input.nameAm) return now;
+        applied = true;
+        return { ...now, nameAm: text };
+      });
+      if (applied) setSuggested(true);
+    } catch {
+      // No suggestion (offline, or the reader is busy): the Doctor types it, or English is used.
+    }
+  }
 
   function submit(e: Event) {
     e.preventDefault();
@@ -294,8 +362,8 @@ function ProcedureForm(props: {
     const { id } = props.editing;
     const original = props.editing.input as ProcedureInput & { sort?: number };
     void run(async () => {
-      if (id) await sync.write('procedures', 'update', procedureFields(input, original.sort ?? 0), id);
-      else await sync.write('procedures', 'create', procedureFields(input, props.sort ?? 0));
+      if (id) await sync.write('procedures', 'update', procedureFields(final, original.sort ?? 0), id);
+      else await sync.write('procedures', 'create', procedureFields(final, props.sort ?? 0));
       props.onDone();
     });
   }
@@ -303,16 +371,27 @@ function ProcedureForm(props: {
   return (
     <form class="card stack" onSubmit={submit} noValidate>
       <Field
-        label={t('procedures.nameAm')}
-        value={input.nameAm}
-        error={problem('nameAm')}
-        onInput={(e) => set({ nameAm: e.currentTarget.value })}
-      />
-      <Field
         label={t('procedures.nameEn')}
         value={input.nameEn}
         error={problem('nameEn')}
         onInput={(e) => set({ nameEn: e.currentTarget.value })}
+        onBlur={(e) =>
+          // Moving straight to the code field means the Doctor is about to type a code.
+          void suggestAmharic(
+            e.currentTarget.value,
+            (e.relatedTarget as HTMLInputElement | null)?.maxLength === 3,
+          )
+        }
+      />
+      <Field
+        label={t('procedures.nameAm')}
+        value={input.nameAm}
+        error={problem('nameAm')}
+        {...(suggested ? { hint: t('translate.suggested') } : {})}
+        onInput={(e) => {
+          setSuggested(false);
+          set({ nameAm: e.currentTarget.value });
+        }}
       />
       <Field
         label={t('procedures.code')}

@@ -7,7 +7,6 @@ import { Screen, useAction } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
 import { useApprovals } from '../lib/dayData.ts';
 import { formatDate, formatTime } from '../lib/format.ts';
-import { back } from '../lib/router.ts';
 import { sync } from '../lib/sync.ts';
 
 export function Approvals() {
@@ -31,8 +30,8 @@ export function Approvals() {
   };
 
   return (
-    <Screen title={t('approvals.title')} back={back}>
-      {days.length === 0 ? <p class="muted">{t('approvals.empty')}</p> : null}
+    <Screen title={t('approvals.title')}>
+      {days.length === 0 ? <p class="empty-state">{t('approvals.empty')}</p> : null}
       {days.map((day) => (
         <section class="stack" aria-label={formatDate(day.date)}>
           <h2 class="step-title">{formatDate(day.date)}</h2>

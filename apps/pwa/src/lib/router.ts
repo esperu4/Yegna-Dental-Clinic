@@ -14,7 +14,10 @@ export type Route =
   | 'wizard'
   | 'print'
   | 'imports'
-  | 'patients';
+  | 'patients'
+  /** Signed out only: `#/setup/<code>` (the Doctor's setup link), `#/join/<token>` (an invite). */
+  | 'setup'
+  | 'join';
 const ROUTES: readonly Route[] = [
   'home',
   'calls',
@@ -29,6 +32,8 @@ const ROUTES: readonly Route[] = [
   'print',
   'imports',
   'patients',
+  'setup',
+  'join',
 ];
 
 /** `#/imports/<id>` ⇒ route `imports`, param `<id>` (one optional parameter per route). */

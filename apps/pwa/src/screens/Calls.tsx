@@ -9,7 +9,6 @@ import { Screen, useAction } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
 import { useCallList } from '../lib/dayData.ts';
 import { formatDate, formatInstant, formatPhone, formatTime } from '../lib/format.ts';
-import { back } from '../lib/router.ts';
 import { sync } from '../lib/sync.ts';
 
 export function Calls() {
@@ -51,8 +50,8 @@ export function Calls() {
     );
 
   return (
-    <Screen title={t('calls.title')} back={back}>
-      {items.length === 0 ? <p class="muted">{t('calls.empty')}</p> : null}
+    <Screen title={t('calls.title')}>
+      {items.length === 0 ? <p class="empty-state">{t('calls.empty')}</p> : null}
       <ul class="list">
         {items.map((item) => {
           const { booking, patient, reasons } = item;

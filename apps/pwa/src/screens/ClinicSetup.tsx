@@ -1,11 +1,11 @@
 /**
  * Doctor-only clinic configuration (PRD §8 items 2 and 12): procedures, weekly hours, and the
- * first-run setup wizard (language and calendar → hours → procedures → Telegram → notifications).
+ * first-run setup wizard (hours → procedures → Telegram → notifications → team).
  */
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { TelegramLink } from '../components/TelegramLink.tsx';
-import { HoursEditor, PreferencesPicker, ProcedureManager } from '../components/clinicConfig.tsx';
+import { HoursEditor, ProcedureManager } from '../components/clinicConfig.tsx';
 import { Screen } from '../components/ui.tsx';
 import { type MessageKey, t } from '../i18n/index.ts';
 import { back, go } from '../lib/router.ts';
@@ -59,6 +59,23 @@ function NotificationStep() {
   );
 }
 
+/** Standard hours are already in place; the editor opens only if the Doctor's differ. */
+function HoursStep() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div class="stack">
+      <p class="banner">{t('wizard.hours.ready')}</p>
+      {open ? (
+        <HoursEditor />
+      ) : (
+        <button type="button" class="secondary" onClick={() => setOpen(true)}>
+          {t('wizard.hours.change')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface Step {
   title: MessageKey;
   body?: MessageKey;
@@ -66,14 +83,30 @@ interface Step {
 }
 
 const STEPS: readonly Step[] = [
-  { title: 'wizard.language.title', content: () => <PreferencesPicker /> },
-  { title: 'hours.title', body: 'wizard.hours.body', content: () => <HoursEditor /> },
+  { title: 'hours.title', content: () => <HoursStep /> },
   { title: 'procedures.title', body: 'wizard.procedures.body', content: () => <ProcedureManager /> },
-  { title: 'wizard.telegram.title', body: 'wizard.telegram.body', content: () => <TelegramLink /> },
+  {
+    title: 'wizard.telegram.title',
+    body: 'wizard.telegram.body',
+    content: () => <TelegramLink heading={false} />,
+  },
   { title: 'wizard.notifications.title', content: () => <NotificationStep /> },
+  {
+    title: 'wizard.team.title',
+    body: 'wizard.team.body',
+    content: () => (
+      <button type="button" class="secondary" onClick={() => go('users')}>
+        {t('wizard.team.go')}
+      </button>
+    ),
+  },
 ];
 
-/** Shown after the Doctor sets up the clinic; reachable again from Settings. Every step can be skipped. */
+/**
+ * The short guided setup after the Doctor's first sign-in (owner's redesign, 2026-12-10): standard
+ * hours are already set, procedures are one tap each, Telegram is one tap, then the team. Language
+ * is switched in every header. Every step can be skipped; reachable again from Settings.
+ */
 export function SetupWizard() {
   const [index, setIndex] = useState(0);
   const step = STEPS[index]!;
@@ -81,16 +114,27 @@ export function SetupWizard() {
   const finish = () => go('home');
   return (
     <Screen title={t('wizard.title')} {...(index > 0 ? { back: () => setIndex(index - 1) } : {})}>
-      <p class="muted small">{t('wizard.step', { n: index + 1, total: STEPS.length })}</p>
+      <div
+        class="progress"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={STEPS.length}
+        aria-valuenow={index + 1}
+        aria-label={t('wizard.step', { n: index + 1, total: STEPS.length })}
+      >
+        {STEPS.map((_, i) => (
+          <span class={i <= index ? 'on' : undefined} />
+        ))}
+      </div>
       <h2 class="step-title">{t(step.title)}</h2>
       {step.body ? <p>{t(step.body)}</p> : null}
       {step.content?.()}
-      <div class="actions spread">
+      <div class="actions spread wizard-actions">
         <button type="button" class="link" onClick={finish}>
           {t('wizard.skip')}
         </button>
         <button type="button" class="primary" onClick={last ? finish : () => setIndex(index + 1)}>
-          {last ? t('wizard.finish') : t('common.next')}
+          {last ? t('wizard.done') : t('common.next')}
         </button>
       </div>
     </Screen>

@@ -9,7 +9,7 @@ import { useAction } from './ui.tsx';
 
 type Status = { linked: boolean; available: boolean };
 
-export function TelegramLink() {
+export function TelegramLink(props: { heading?: boolean }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [opened, setOpened] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -26,7 +26,7 @@ export function TelegramLink() {
 
   return (
     <section class="stack" aria-label={t('telegram.title')}>
-      <h2 class="step-title">{t('telegram.title')}</h2>
+      {props.heading === false ? null : <h2 class="step-title">{t('telegram.title')}</h2>}
       {status === null ? (
         <p class="muted">{error ?? t('common.loading')}</p>
       ) : !status.available ? (
@@ -60,6 +60,10 @@ export function TelegramLink() {
                 // linking message: linking before connecting used to fail silently.
                 if (session.current.value?.user.role === 'doctor') {
                   await session.authed('/admin/telegram/connect', { method: 'POST' });
+                  // One tap sets up both bots: the patient bot too, when it is configured.
+                  await session
+                    .authed('/admin/telegram/patient/connect', { method: 'POST' })
+                    .catch(() => undefined);
                   setConnected(true);
                 }
                 const { url } = await session.authed<{ url: string }>('/me/telegram/link', {

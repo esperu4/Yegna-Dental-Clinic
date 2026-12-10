@@ -17,10 +17,10 @@ import { type Route, back, go } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
 
 const DOCTOR_LINKS: readonly [Route, Parameters<typeof t>[0]][] = [
+  ['users', 'settings.users'],
   ['procedures', 'settings.procedures'],
   ['hours', 'settings.hours'],
   ['holidays', 'settings.holidays'],
-  ['users', 'settings.users'],
   ['devices', 'settings.devices'],
   ['wizard', 'settings.wizard'],
 ];
@@ -30,13 +30,7 @@ export function Settings() {
   return (
     <Screen title={t('settings.title')} back={back}>
       <section class="stack">
-        <PreferencesPicker />
         <TelegramLink />
-        {isDoctor ? <PatientBotConnect /> : null}
-        <NotificationsSetting />
-        {isDoctor ? <MessageTimes /> : null}
-        {isDoctor ? <ReaderStatus /> : null}
-        <ChangeMyPin />
 
         {isDoctor ? (
           <div class="row-group">
@@ -48,6 +42,13 @@ export function Settings() {
             ))}
           </div>
         ) : null}
+
+        <PreferencesPicker />
+        <NotificationsSetting />
+        {isDoctor ? <MessageTimes /> : null}
+        {isDoctor ? <PatientBotConnect /> : null}
+        {isDoctor ? <ReaderStatus /> : null}
+        <ChangeMyPin />
 
         <button
           type="button"

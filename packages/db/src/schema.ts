@@ -124,6 +124,23 @@ export const telegramLinkCodes = sqliteTable(
   (t) => [index('telegram_link_codes_user_idx').on(t.userId)],
 );
 
+/**
+ * One-time invite links (`#/join/<token>`): a Staff member, or anyone on a new phone, chooses their
+ * own PIN. Only the token's hash is kept; a new invite replaces the person's older ones.
+ */
+export const invites = sqliteTable(
+  'invites',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    expiresAt: integer('expires_at').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (t) => [index('invites_user_idx').on(t.userId)],
+);
+
 export const patients = sqliteTable(
   'patients',
   {

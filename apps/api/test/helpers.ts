@@ -102,6 +102,7 @@ export async function resetDb(env: Env) {
     'imports',
     'devices',
     'telegram_link_codes',
+    'invites',
   ];
   const names = tables.results
     .map((t) => t.name)

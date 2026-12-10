@@ -6,7 +6,13 @@
  * - `401 revoked` from the server ⇒ wipe everything and return to enrolment.
  */
 import { signal } from '@preact/signals';
-import type { EnrolResponse, SessionUser, SetupRequest, EnrolRequest } from '@yegna/shared/client';
+import type {
+  EnrolRequest,
+  EnrolResponse,
+  JoinRequest,
+  SessionUser,
+  SetupRequest,
+} from '@yegna/shared/client';
 import { uuidv7 } from '@yegna/shared/client';
 import { calendarPref, locale } from '../i18n/index.ts';
 import { ApiError, type ApiOptions, api } from './api.ts';
@@ -103,6 +109,12 @@ export function createSession(deps: { db?: YegnaDb; fetchImpl?: typeof fetch; no
 
   async function enrol(input: EnrolRequest): Promise<void> {
     const res = await call<EnrolResponse>('/enrol', { body: input });
+    await start(res, input.pin);
+  }
+
+  /** Opens an invite link: the person chooses their PIN and this phone is signed in. */
+  async function join(input: JoinRequest): Promise<void> {
+    const res = await call<EnrolResponse>('/join', { body: input });
     await start(res, input.pin);
   }
 
@@ -222,6 +234,7 @@ export function createSession(deps: { db?: YegnaDb; fetchImpl?: typeof fetch; no
     init,
     setup,
     enrol,
+    join,
     unlock,
     touch,
     checkIdle,

@@ -44,3 +44,13 @@ describe('formatHourMark', () => {
     expect(formatHourMark(13 * 60, 12 * 60)).toEqual({ time: '13:00' });
   });
 });
+
+describe('initialOf', () => {
+  it('skips a title', async () => {
+    const { initialOf } = await import('../src/lib/format.ts');
+    expect(initialOf('Dr. Selam')).toBe('S');
+    expect(initialOf('ዶ/ር ሰላም')).toBe('ሰ');
+    expect(initialOf('hana')).toBe('H');
+    expect(initialOf(undefined)).toBe('·');
+  });
+});

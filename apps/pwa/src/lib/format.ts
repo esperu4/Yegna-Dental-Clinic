@@ -66,3 +66,9 @@ export function formatPhone(e164: string | undefined): string {
     ? `${national.slice(0, 4)} ${national.slice(4, 6)} ${national.slice(6, 8)} ${national.slice(8)}`
     : e164;
 }
+
+/** A person's initial for their avatar, skipping a title: "Dr. Selam" → "S", "ዶ/ር ሰላም" → "ሰ". */
+export function initialOf(name: string | undefined): string {
+  const bare = (name ?? '').trim().replace(/^(dr\.?|doctor|ዶ\/ር|ዶክተር)\s+/i, '');
+  return (bare || name || '·').trim().charAt(0).toUpperCase();
+}

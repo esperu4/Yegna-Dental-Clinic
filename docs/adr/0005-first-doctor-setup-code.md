@@ -69,3 +69,22 @@ that user. Phones that are already enrolled keep working. Recovery:
 - **Admin routes** live under `/admin` behind one doctor-only guard; a test checks every route.
 - A deployed Worker refuses to serve if `PWA_ORIGIN` is a localhost address.
 - `last_seen_at` is updated at most every 5 minutes per device to save D1 writes.
+
+## Amendment 2026-12-10: easier sign-in (owner's decision)
+
+The owner found typing a setup code, names and PINs too hard. Now:
+
+- **Setup link.** The Doctor receives `…/#/setup/<SETUP_CODE>` and only types a name and a 6-digit
+  PIN. The code is in the URL fragment (never sent to a server) and is removed from the address
+  bar at once. Setup still works only while `users` is empty; `SETUP_CODE` is deleted afterwards.
+- **Invite links.** The Doctor adds Staff by name; the app shows a one-time link and QR code
+  (`#/join/<token>`, 32 random bytes, only the SHA-256 stored). Staff invites last 48 hours; a
+  Doctor's own invite (new phone, forgotten PIN) lasts 30 minutes and is shown as a QR code only,
+  never shared. A newer invite replaces older ones; disabling someone or resetting their PIN voids
+  theirs. Redeeming an invite for someone who already had a PIN signs out their other phones.
+- **Name list.** The sign-in screen lists the names of people who can sign in (`GET /names`), so
+  names are public to anyone with the app's address. To keep guessing impractical, every PIN chosen
+  through an invite has **6 digits** (privacy review 2026-12-10). Older 4–5 digit Staff PINs still
+  work until they are next reset.
+- **Follow-up (not yet built):** alert the Doctor in the team bot on lockouts and on every new phone
+  joined, so a takeover attempt is noticed.

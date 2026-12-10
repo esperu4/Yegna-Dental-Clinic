@@ -1,7 +1,7 @@
 /** Doctor-only: Staff accounts and Phones (PRD §9: users, devices, revoke). */
 import { useEffect, useState } from 'preact/hooks';
-import { type DeviceInfo, isTrivialPin, uuidv7 } from '@yegna/shared/client';
-import { Field, PinField, Screen, errorText, pinProblem, useAction } from '../components/ui.tsx';
+import { type DeviceInfo, type Invite, uuidv7 } from '@yegna/shared/client';
+import { Field, Screen, errorText, useAction } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
 import { formatInstant } from '../lib/format.ts';
 import { back } from '../lib/router.ts';
@@ -29,27 +29,84 @@ function useList<T>(path: string) {
   return { items, error, reload };
 }
 
-function pinError(pin: string): string | null {
-  const problem = pinProblem(pin);
-  if (problem) return t(problem);
-  return isTrivialPin(pin) ? t('error.pinTrivial') : null;
+/** The link a person opens to choose their own PIN (Welcome → JoinForm). */
+function inviteUrl(token: string): string {
+  return `${location.origin}${location.pathname}#/join/${token}`;
+}
+
+/**
+ * A fresh invite: QR code to scan from the Doctor's screen, or the link sent by Telegram, the
+ * phone's share sheet, or copied. The QR library loads only here.
+ */
+function InviteCard(props: { name: string; token: string; doctor: boolean; onClose: () => void }) {
+  const url = inviteUrl(props.token);
+  const [qr, setQr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    void import('uqr').then(({ renderSVG }) => setQr(renderSVG(url, { border: 2 })));
+  }, [url]);
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+  return (
+    <section class="invite-card" aria-label={t('invite.title', { name: props.name })}>
+      <h2>{t('invite.title', { name: props.name })}</h2>
+      <p class="muted">{props.doctor ? t('invite.doctorBody') : t('invite.body', { name: props.name })}</p>
+      {qr ? <div class="invite-qr" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
+      {/* A Doctor's link opens the Doctor's account: scanned from this screen only, never sent. */}
+      {props.doctor ? null : (
+        <div class="actions">
+          {canShare ? (
+            <button
+              type="button"
+              class="primary"
+              onClick={() => void navigator.share({ title: t('app.name'), url }).catch(() => undefined)}
+            >
+              {t('invite.share')}
+            </button>
+          ) : null}
+          <a
+            class="button"
+            href={`https://t.me/share/url?url=${encodeURIComponent(url)}`}
+            target="_blank"
+            rel="noopener"
+          >
+            {t('invite.telegram')}
+          </a>
+          <button
+            type="button"
+            onClick={() =>
+              void navigator.clipboard?.writeText(url).then(
+                () => setCopied(true),
+                () => undefined,
+              )
+            }
+          >
+            {copied ? t('invite.copied') : t('invite.copy')}
+          </button>
+        </div>
+      )}
+      {props.doctor ? null : <input class="invite-url" readOnly value={url} aria-label={t('invite.copy')} />}
+      <button type="button" class="link" onClick={props.onClose}>
+        {t('common.close')}
+      </button>
+    </section>
+  );
 }
 
 export function Users() {
   const { items, error: loadError, reload } = useList<UserRow>('/admin/users');
   const [name, setName] = useState('');
-  const [pin, setPin] = useState('');
+  const [invite, setInvite] = useState<{ name: string; token: string; doctor: boolean } | null>(null);
   const { busy, error, setError, run } = useAction();
 
   function add(e: Event) {
     e.preventDefault();
     if (!name.trim()) return setError(t('error.required'));
-    const problem = pinError(pin);
-    if (problem) return setError(problem);
     void run(async () => {
-      await session.authed('/admin/users', { body: { id: uuidv7(), name, pin } });
+      const res = await session.authed<{ invite?: Invite }>('/admin/users', {
+        body: { id: uuidv7(), name },
+      });
+      if (res.invite) setInvite({ name: name.trim(), token: res.invite.token, doctor: false });
       setName('');
-      setPin('');
       await reload();
     });
   }
@@ -69,19 +126,21 @@ export function Users() {
     });
   }
 
-  function newPin(u: UserRow) {
-    const value = prompt(t('users.newPin.prompt', { name: u.name }))?.trim();
-    if (!value) return;
-    const problem = pinError(value);
-    if (problem) return setError(problem);
-    patch(u.id, { pin: value });
+  /** A new phone or a forgotten PIN: a fresh link, where they choose a new PIN. */
+  function reinvite(u: UserRow) {
+    void run(async () => {
+      const res = await session.authed<Invite>(`/admin/users/${u.id}/invite`, { method: 'POST' });
+      setInvite({ name: u.name, token: res.token, doctor: u.role === 'doctor' });
+    });
   }
 
   return (
     <Screen title={t('settings.users')} back={back}>
+      {invite ? <InviteCard {...invite} onClose={() => setInvite(null)} /> : null}
       <form onSubmit={add} class="stack card">
+        <h2 class="step-title">{t('invite.addStaff')}</h2>
+        <p class="muted small">{t('invite.nameOnly')}</p>
         <Field label={t('users.field.name')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <PinField label={t('field.pin')} value={pin} onInput={setPin} />
         <button type="submit" class="primary" disabled={busy}>
           {t('users.add')}
         </button>
@@ -106,17 +165,22 @@ export function Users() {
                 </button>
               </div>
             ) : null}
-            {u.role === 'staff' ? (
+            {u.disabledAt ? null : (
               <div class="actions">
-                <button type="button" disabled={busy} onClick={() => newPin(u)}>
-                  {t('users.resetPin')}
+                <button type="button" disabled={busy} onClick={() => reinvite(u)}>
+                  {t('invite.newPhone')}
                 </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => patch(u.id, { disabled: !u.disabledAt })}
-                >
-                  {t(u.disabledAt ? 'users.enable' : 'users.disable')}
+                {u.role === 'staff' ? (
+                  <button type="button" disabled={busy} onClick={() => patch(u.id, { disabled: true })}>
+                    {t('users.disable')}
+                  </button>
+                ) : null}
+              </div>
+            )}
+            {u.disabledAt && u.role === 'staff' ? (
+              <div class="actions">
+                <button type="button" disabled={busy} onClick={() => patch(u.id, { disabled: false })}>
+                  {t('users.enable')}
                 </button>
               </div>
             ) : null}
