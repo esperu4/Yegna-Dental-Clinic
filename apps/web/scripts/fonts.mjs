@@ -57,6 +57,13 @@ const jobs = [
     fontFile('@fontsource-variable/instrument-sans', 'instrument-sans-latin-wdth-normal.woff2'),
     latin,
   ],
+  // Headlines and big figures: Plus Jakarta Sans (owner's request 2026-12-10, replacing the
+  // condensed Instrument Sans in headings).
+  [
+    'display.woff2',
+    fontFile('@fontsource-variable/plus-jakarta-sans', 'plus-jakarta-sans-latin-wght-normal.woff2'),
+    latin,
+  ],
 ];
 for (const [name, source, glyphs] of jobs) {
   const out = await subsetFont(readFileSync(source), glyphs, { targetFormat: 'woff2' });

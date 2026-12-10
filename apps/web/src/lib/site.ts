@@ -48,10 +48,10 @@ export const TEXT = {
     en: 'No fixed prices: you get a fair quote after a consultation.',
   },
   ourServices: { am: 'አገልግሎቶቻችን', en: 'Our services' },
-  more: { am: 'ሌሎችም ብዙ', en: 'And much more' },
+  more: { am: 'ሌሎች ሕክምናዎች', en: 'Other treatments' },
   moreAbout: {
-    am: 'ማለት ይቻላል ማንኛውንም የጥርስ ችግር እናክማለን፤ ሲደውሉ የሚያስፈልግዎን ይንገሩን።',
-    en: 'We treat almost any dental problem. Tell us what you need when you call.',
+    am: 'እዚህ ያልተዘረዘረ ሕክምና ይፈልጋሉ? ሲደውሉ የሚያስፈልግዎን ይንገሩን።',
+    en: 'Need something not listed here? Tell us what you need when you call.',
   },
   visit: { am: 'ጉብኝት', en: 'Visiting us' },
   clock: { am: 'በ24 ሰዓት:', en: '24-hour clock:' },
@@ -93,8 +93,8 @@ export const NEEDS: { label: Record<Locale, string>; text: Record<Locale, string
   {
     label: { am: 'ሌላ', en: 'Something else' },
     text: {
-      am: 'ማለት ይቻላል ማንኛውንም የጥርስ ችግር እናክማለን። ሲደውሉ የሚያስፈልግዎን ይንገሩን፤ እንዴት እንደምንረዳዎ እንነግርዎታለን።',
-      en: 'We treat almost any dental problem. Tell us what you need when you call, and we will tell you how we can help.',
+      am: 'ሲደውሉ የሚያስፈልግዎን ይንገሩን፤ እንዴት እንደምንረዳዎ እናስረዳዎታለን።',
+      en: 'Tell us what you need when you call, and we will explain how we can help.',
     },
   },
 ];

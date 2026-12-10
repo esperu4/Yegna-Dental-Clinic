@@ -21,6 +21,13 @@
   font-display: optional;
   unicode-range: U+0000-024F, U+2010-2027, U+20AC;
 }
+@font-face {
+  font-family: 'YD Display';
+  src: url('/fonts/display.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: optional;
+  unicode-range: U+0000-024F, U+2010-2027, U+20AC;
+}
 
 * {
   box-sizing: border-box;
@@ -146,18 +153,20 @@ main,
 }
 
 /* Type scale (major third) */
+/* Headlines: Plus Jakarta Sans for Latin (Ge'ez stays Noto Sans Ethiopic), at a calm weight. */
 h1 {
   margin: 0 0 18px;
-  font-size: clamp(2.2rem, 7.2vw, 4.4rem);
-  font-weight: 760;
-  font-stretch: 78%;
-  line-height: 1.08;
-  letter-spacing: -0.012em;
+  font-family: 'YD Display', var(--yd-font);
+  font-size: clamp(2.1rem, 6.4vw, 3.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   text-wrap: balance;
-  max-width: 15ch;
+  max-width: 16ch;
 }
-:lang(en) h1 {
-  letter-spacing: -0.025em;
+:lang(am) h1 {
+  letter-spacing: 0;
+  font-weight: 700;
 }
 h2 {
   margin: 0 0 8px;

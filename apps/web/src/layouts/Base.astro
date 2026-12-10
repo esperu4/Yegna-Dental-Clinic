@@ -81,6 +81,7 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
     <meta name="theme-color" content="#1f7a4d" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href={locale === 'am' ? '/fonts/ethiopic.woff2' : '/fonts/latin.woff2'} as="font" type="font/woff2" crossorigin />
+    {locale === 'en' ? <link rel="preload" href="/fonts/display.woff2" as="font" type="font/woff2" crossorigin /> : null}
     <script type="application/ld+json" is:inline set:html={JSON.stringify(dentist)} />
     {jsonLd ? <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} /> : null}
   </head>
