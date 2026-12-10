@@ -53,6 +53,7 @@ describe('migrations + seed', () => {
       'holidays',
       'import_rows',
       'imports',
+      'invites',
       'notification_log',
       'patient_requests',
       'patients',

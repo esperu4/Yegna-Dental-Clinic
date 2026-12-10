@@ -21,6 +21,7 @@ const DELETE_FIRST = [
   'imports',
   'devices',
   'telegram_link_codes',
+  'invites',
   'sync_ops',
 ];
 const INSERT_FIRST = [
