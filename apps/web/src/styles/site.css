@@ -1058,341 +1058,675 @@ button.button {
 }
 .scene {
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
   height: auto;
   justify-self: center;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fdfcf8, var(--ivory));
 }
 .scene * {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .scene .tooth {
-  fill: var(--paper);
+  fill: #fff;
   stroke: var(--green);
-  stroke-width: 2.6;
+  stroke-width: 2.4;
 }
 .scene .gum {
-  fill: var(--rose);
-  opacity: 0.92;
+  fill: #efb3aa;
 }
-.scene .spark {
-  fill: var(--gold);
-  opacity: 0;
-}
-.scene .lens circle,
-.scene .lens path,
-.scene .forceps path,
-.scene .brush path,
-.scene .tick {
+.scene .lip {
   fill: none;
+  stroke: #c9766b;
+  stroke-width: 5;
+}
+.scene .plate {
+  fill: #efb3aa;
+  stroke: #d98d82;
+  stroke-width: 1.5;
+}
+/* Problems: things a person would notice. */
+.scene .pain,
+.scene .crack,
+.scene .crack2 {
+  fill: none;
+  stroke: #d64545;
+  stroke-width: 3;
+}
+.scene .crack,
+.scene .crack2 {
+  stroke: #5b4636;
+  stroke-width: 2.5;
+}
+.scene .hole,
+.scene .spot {
+  fill: #5b4636;
+}
+.scene .tartar {
+  fill: #d9b44a;
+  opacity: 0.85;
+}
+.scene .infect {
+  fill: #e25b4d;
+  opacity: 0.55;
+}
+.scene .swell {
+  fill: #d9534f;
+  opacity: 0.6;
+}
+.scene .blood,
+.scene .drop {
+  fill: #c0392b;
+}
+.scene .drop {
+  fill: #7fb6e0;
+}
+.scene .gap {
+  fill: #6e2f2c;
+}
+.scene .bad {
+  fill: #e6d7b8;
+}
+/* What we do, and what we add. */
+.scene .lens circle {
+  fill: rgb(230 241 233 / 55%);
   stroke: var(--ink);
   stroke-width: 3;
 }
-.scene .lens circle {
-  fill: rgb(230 241 233 / 60%);
+.scene .lens path,
+.scene .forceps {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
 }
-.scene .brush rect {
+.scene .polish circle,
+.scene .kbrush rect,
+.scene .polish rect {
   fill: var(--green-2);
+}
+.scene .kbrush path {
+  stroke: var(--green-2);
+  stroke-width: 2.5;
 }
 .scene .bubble {
   fill: none;
   stroke: var(--signal);
   stroke-width: 1.8;
-  opacity: 0;
 }
-.scene .cavity {
-  fill: #6b4f2a;
-}
-.scene .fill {
+.scene .fill,
+.scene .seal {
   fill: #fff;
   stroke: var(--gold);
-  stroke-width: 1.4;
-}
-.scene .socket {
-  fill: #c97f73;
-  opacity: 0;
+  stroke-width: 1.6;
 }
 .scene .canal,
 .scene .wire {
   fill: none;
-  stroke: var(--signal);
+  stroke: var(--green-2);
   stroke-width: 4;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
 }
 .scene .wire {
-  stroke: #8a96a0;
+  stroke: #7d8a94;
   stroke-width: 2.5;
 }
+.scene .bracket {
+  fill: #c5ced4;
+  stroke: #6f7c86;
+  stroke-width: 1.2;
+}
 .scene .cap {
-  fill: #fdfbf5;
+  fill: #fff;
   stroke: var(--gold);
   stroke-width: 2.6;
 }
-.scene .bracket {
-  fill: #b9c3ca;
+.scene .post rect {
+  fill: #cfd6db;
   stroke: #6f7c86;
-  stroke-width: 1.4;
+  stroke-width: 1.6;
 }
-.scene .screw rect {
-  fill: #c9d1d6;
+.scene .post path {
   stroke: #6f7c86;
-  stroke-width: 2;
+  stroke-width: 1.6;
 }
-.scene .screw path {
-  stroke: #6f7c86;
-  stroke-width: 2;
-}
-.scene .upper rect,
-.scene .lower rect {
-  fill: var(--paper);
-  stroke: var(--green);
-  stroke-width: 2.2;
-}
-.scene .plate {
+.scene .rays {
   fill: none;
-  stroke: #d99a8f;
-  stroke-width: 10;
+  stroke: #9fd8ff;
+  stroke-width: 3;
+}
+.scene .healed {
+  fill: none;
+  stroke: #d98d82;
+  stroke-width: 3;
 }
 .scene .eye {
   fill: var(--ink);
 }
-.scene .smile {
+.scene .frown,
+.scene .grin {
   fill: none;
   stroke: var(--ink);
   stroke-width: 2.4;
 }
-.scene .tick {
-  stroke: var(--green-2);
-  stroke-width: 5;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+/* The result. */
+.scene .ok circle {
+  fill: var(--green-2);
 }
-.scene .lift,
-.scene .bounce,
-.scene .screw,
-.scene .cap,
-.scene .bracket,
-.scene .upper,
-.scene .lower {
-  transform-box: fill-box;
-  transform-origin: center;
+.scene .ok path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.4;
+}
+.scene .spark {
+  fill: var(--gold);
 }
 
-/* Scene motion: each plays when its service is chosen (the panel is redrawn). */
+/* Without motion (or before :has()), each scene shows its result. */
+.scene .p1,
+.scene .p2,
+.scene .p12 {
+  opacity: 0;
+}
+.scene .stained {
+  fill: #fff;
+}
+.scene .canal,
+.scene .wire {
+  stroke-dasharray: 1;
+}
+.scene .lift {
+  opacity: 0;
+}
+
+/* The story: 6 s, three steps; each scene replays when its service is chosen. */
 @media (prefers-reduced-motion: no-preference) {
-  .scene .spark {
-    animation: twinkle 1.6s ease-out both;
+  .scene .p1 {
+    animation: ph1 6s both;
   }
-  .svc-checkup .lens {
-    animation: scan 2.4s var(--ease) both;
+  .scene .p2 {
+    animation: ph2 6s both;
   }
-  .svc-cleaning .brush {
-    animation: scrub 2.2s ease-in-out both;
+  .scene .p3 {
+    animation: ph3 6s both;
   }
-  .svc-cleaning .bubble {
-    animation: bubble 1.8s ease-out both;
+  .scene .p12 {
+    animation: ph12 6s both;
   }
-  .svc-fillings .fill {
+  .scene .p23 {
+    animation: ph23 6s both;
+  }
+  .scene .lens {
+    animation:
+      ph2 6s both,
+      lens 6s var(--ease) both;
+  }
+  .scene .polish {
+    animation:
+      ph2 6s both,
+      polish 6s ease-in-out both;
+  }
+  .scene .kbrush {
+    animation:
+      ph2 6s both,
+      polish 6s ease-in-out both;
+  }
+  .scene .bubble {
+    animation:
+      ph2 6s both,
+      rise-up 6s ease-out both;
+  }
+  .scene .redden {
+    animation: redden 6s both;
+  }
+  .scene .heal {
+    animation: redden 6s both;
+  }
+  .scene .stained {
+    animation: whiten 6s both;
+  }
+  .scene .fill {
     transform-box: fill-box;
     transform-origin: center;
-    animation: fill-in 1.4s var(--ease) 0.4s both;
+    animation: fill-grow 6s var(--ease) both;
   }
-  .svc-extraction .lift {
-    animation: lift 2.6s var(--ease) 0.3s both;
+  .scene .lift {
+    animation: lift-out 6s var(--ease) both;
   }
-  .svc-extraction .forceps {
-    animation: forceps 2.6s var(--ease) 0.3s both;
+  .scene .canal {
+    animation:
+      ph23 6s both,
+      trace-in 6s ease-in-out both;
   }
-  .svc-extraction .socket {
-    animation: appear-late 2.6s ease both;
+  .scene .wire {
+    animation:
+      ph2 6s both,
+      trace-in 6s ease-in-out both;
   }
-  .svc-rootcanal .canal {
-    animation: trace 1.8s ease-in-out 0.3s both;
+  .scene .cap {
+    animation: cap-on 6s cubic-bezier(0.3, 1.3, 0.5, 1) both;
   }
-  .svc-crowns .cap {
-    animation: drop 1.3s cubic-bezier(0.3, 1.4, 0.5, 1) 0.3s both;
+  .scene .crooked {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: straighten 6s var(--ease) both;
   }
-  .svc-braces .bracket {
-    animation: snap 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  .scene .bracket {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bracket 6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
-  .svc-braces .wire {
-    animation: trace 1.2s ease-in-out 1.2s both;
+  .scene .post {
+    animation: post-in 6s var(--ease) both;
   }
-  .svc-whitening .whiten {
-    animation: whiten 2s ease 0.3s both;
+  .scene .newtooth {
+    animation: tooth-in 6s cubic-bezier(0.3, 1.3, 0.5, 1) both;
   }
-  .svc-implants .screw {
-    animation: screw-in 1.6s var(--ease) 0.2s both;
+  .scene .denture {
+    animation: denture-in 6s var(--ease) both;
   }
-  .svc-implants .cap {
-    animation: drop 1.2s cubic-bezier(0.3, 1.4, 0.5, 1) 1.6s both;
+  .scene .bounce {
+    animation: hop 6s ease-in-out both;
   }
-  .svc-dentures .upper {
-    animation: bite-up 2.4s ease-in-out 0.3s both;
-  }
-  .svc-dentures .lower {
-    animation: bite-down 2.4s ease-in-out 0.3s both;
-  }
-  .svc-kids .bounce {
-    animation: hop 1.8s ease-in-out 0.2s 2 both;
-  }
-  .svc-gums .heal {
-    animation: heal 2.4s ease 0.2s both;
-  }
-  .svc-gums .tick {
-    animation: trace 0.8s ease-out 2s both;
+  .scene .ok {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ok-pop 6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
 }
-@keyframes twinkle {
+@keyframes ph1 {
   0% {
     opacity: 0;
-    transform: scale(0.3) rotate(0);
   }
-  40% {
+  5%,
+  30% {
     opacity: 1;
   }
+  36%,
   100% {
-    opacity: 0.85;
-    transform: scale(1) rotate(45deg);
+    opacity: 0;
   }
 }
-@keyframes scan {
-  0% {
-    transform: translate(-60px, 10px);
-  }
-  50% {
-    transform: translate(40px, -6px);
-  }
-  100% {
-    transform: translate(0, 0);
-  }
-}
-@keyframes scrub {
+@keyframes ph2 {
   0%,
+  33% {
+    opacity: 0;
+  }
+  38%,
+  62% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ph3 {
+  0%,
+  64% {
+    opacity: 0;
+  }
+  72%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ph12 {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  60% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ph23 {
+  0%,
+  33% {
+    opacity: 0;
+  }
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes lens {
+  0%,
+  33% {
+    transform: translateX(-70px);
+  }
+  52%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes polish {
+  0%,
+  36%,
+  66%,
   100% {
     transform: translateX(0);
   }
-  20%,
+  42%,
+  54% {
+    transform: translateX(-80px);
+  }
+  48%,
   60% {
-    transform: translateX(-36px);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
+    transform: translateX(-20px);
   }
 }
-@keyframes fill-in {
-  from {
-    transform: scale(0);
-  }
-}
-@keyframes lift {
+@keyframes rise-up {
   0%,
-  25% {
-    transform: none;
+  36% {
+    transform: translateY(8px);
   }
-  32% {
-    transform: rotate(-4deg);
-  }
-  40% {
-    transform: rotate(4deg);
-  }
+  66%,
   100% {
-    transform: translateY(-62px) rotate(-6deg);
+    transform: translateY(-16px);
   }
 }
-@keyframes forceps {
-  0% {
-    transform: translateY(-40px);
-    opacity: 0;
-  }
-  25% {
-    transform: none;
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-62px);
-    opacity: 1;
-  }
-}
-@keyframes appear-late {
+@keyframes redden {
   0%,
   60% {
-    opacity: 0;
+    fill: #dd6f63;
   }
+  72%,
   100% {
-    opacity: 1;
-  }
-}
-@keyframes trace {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes drop {
-  from {
-    transform: translateY(-90px);
-    opacity: 0;
-  }
-}
-@keyframes snap {
-  from {
-    transform: scale(0);
+    fill: #efb3aa;
   }
 }
 @keyframes whiten {
-  from {
-    fill: #e8d49a;
+  0%,
+  40% {
+    fill: #e2cd8a;
   }
-  to {
+  62%,
+  100% {
     fill: #fff;
   }
 }
-@keyframes screw-in {
-  from {
-    transform: translateY(-70px) rotate(-90deg);
+@keyframes fill-grow {
+  0%,
+  38% {
+    transform: scale(0);
+  }
+  55%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes lift-out {
+  0%,
+  36% {
+    opacity: 1;
+    transform: none;
+  }
+  42% {
+    transform: rotate(-3deg);
+  }
+  48% {
+    transform: rotate(3deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-70px);
+  }
+  68%,
+  100% {
     opacity: 0;
+    transform: translateY(-80px);
   }
 }
-@keyframes bite-up {
+@keyframes trace-in {
   0%,
+  36% {
+    stroke-dashoffset: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cap-on {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+  52%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes straighten {
+  0%,
+  62% {
+    transform: rotate(var(--r)) translateY(var(--y));
+  }
+  76%,
   100% {
     transform: none;
   }
-  50% {
-    transform: translateY(26px);
-  }
 }
-@keyframes bite-down {
+@keyframes bracket {
   0%,
-  100% {
+  36% {
+    transform: scale(0);
+  }
+  44% {
     transform: none;
   }
-  50% {
-    transform: translateY(-26px);
+}
+@keyframes post-in {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+  50%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tooth-in {
+  0%,
+  64% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  76%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes denture-in {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+  56%,
+  100% {
+    opacity: 1;
+    transform: none;
   }
 }
 @keyframes hop {
   0%,
+  66%,
   100% {
     transform: none;
   }
-  40% {
-    transform: translateY(-18px) rotate(-4deg);
+  74% {
+    transform: translateY(-12px);
   }
-  60% {
-    transform: translateY(0) scaleY(0.94);
+  82% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-6px);
   }
 }
-@keyframes heal {
-  from {
-    fill: #e06a5c;
+@keyframes ok-pop {
+  0%,
+  64% {
+    opacity: 0;
+    transform: scale(0.4);
   }
-  to {
-    fill: var(--rose);
+  74%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The story beside the scene: each step lights up with its part of the animation. */
+.story {
+  list-style: none;
+  margin: 4px 0 18px;
+  padding: 0;
+  counter-reset: step;
+}
+.story li {
+  counter-increment: step;
+  position: relative;
+  padding: 8px 0 8px 40px;
+  color: var(--ink-soft);
+  transition: color 0.3s;
+}
+.story li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--hair);
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+.story .s3 {
+  color: var(--ink);
+  font-weight: 600;
+}
+.story .s3::before {
+  background: var(--green-2);
+  border-color: var(--green-2);
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svc .story .s1 {
+    animation: step-on 6s both;
+  }
+  .svc .story .s2 {
+    animation: step-mid 6s both;
+  }
+  .svc .story .s1::before {
+    animation: dot-on 6s both;
+  }
+  .svc .story .s2::before {
+    animation: dot-mid 6s both;
+  }
+  .svc .story .s3 {
+    animation: step-last 6s both;
+  }
+  .svc .story .s3::before {
+    animation: dot-last 6s both;
+  }
+}
+@keyframes step-on {
+  0%,
+  33% {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  34%,
+  100% {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+}
+@keyframes dot-on {
+  0%,
+  33% {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+  }
+  34%,
+  100% {
+    background: var(--paper);
+    border-color: var(--hair);
+    color: var(--ink-soft);
+  }
+}
+@keyframes step-mid {
+  0%,
+  32%,
+  67%,
+  100% {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  33%,
+  66% {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+@keyframes dot-mid {
+  0%,
+  32%,
+  67%,
+  100% {
+    background: var(--paper);
+    border-color: var(--hair);
+    color: var(--ink-soft);
+  }
+  33%,
+  66% {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+  }
+}
+@keyframes step-last {
+  0%,
+  65% {
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  66%,
+  100% {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+@keyframes dot-last {
+  0%,
+  65% {
+    background: var(--paper);
+    border-color: var(--hair);
+    color: var(--ink-soft);
+  }
+  66%,
+  100% {
+    background: var(--green-2);
+    border-color: var(--green-2);
+    color: #fff;
   }
 }
 

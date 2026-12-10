@@ -1,4 +1,5 @@
 /** Pages, their addresses in both languages, and the site's own short texts (PRD §15). */
+import type { ServiceId } from '@yegna/shared';
 export const LOCALES = ['am', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 
@@ -197,4 +198,99 @@ export const FAQ_GROUP_NAMES: Record<FaqGroup, Record<Locale, string>> = {
   treatment: { am: 'ሕክምና', en: 'Treatment' },
   reminders: { am: 'ማስታወሻና ግላዊነት', en: 'Reminders and privacy' },
   visit: { am: 'ጉብኝት', en: 'Your visit' },
+};
+
+/**
+ * Each service as a three-step story anyone can follow (owner, 2026-12-10: "aim for people who
+ * know nothing about teeth"): the problem as people feel it, what we do, the result. The scenes
+ * in ServiceExplorer.astro animate the same three steps.
+ */
+export const SERVICE_STORY: Record<
+  ServiceId,
+  { problem: Record<Locale, string>; treat: Record<Locale, string>; result: Record<Locale, string> }
+> = {
+  checkup: {
+    problem: { en: 'Problems often start small and painless.', am: 'ችግሮች ብዙ ጊዜ ትንሽና ሕመም አልባ ሆነው ይጀምራሉ።' },
+    treat: { en: 'We look closely at every tooth and your gums.', am: 'እያንዳንዱን ጥርስና ድድዎን በጥንቃቄ እንመረምራለን።' },
+    result: { en: 'Found early, it stays simple to fix.', am: 'ቀድሞ ሲገኝ ማከሙ ቀላል ይሆናል።' },
+  },
+  cleaning: {
+    problem: { en: 'Hard tartar builds up, even if you brush.', am: 'ቢቦርሹም እንኳ ጠንካራ ክምችት ይከማቻል።' },
+    treat: { en: 'We gently remove it and polish your teeth.', am: 'በቀስታ አስወግደን ጥርስዎን እናጸዳለን።' },
+    result: { en: 'Clean teeth, healthy gums, fresh breath.', am: 'ንጹሕ ጥርስ፣ ጤናማ ድድ፣ ንጹሕ ትንፋሽ።' },
+  },
+  fillings: {
+    problem: { en: 'Decay makes a hole that hurts and grows.', am: 'መቦርቦር የሚያምና የሚያድግ ቀዳዳ ይፈጥራል።' },
+    treat: { en: 'We clean it out and fill it, in a tooth colour.', am: 'ቀዳዳውን አጽድተን በጥርስ ቀለም እንሞላዋለን።' },
+    result: { en: 'The tooth is whole and pain-free again.', am: 'ጥርሱ ሙሉና ከሕመም ነጻ ይሆናል።' },
+  },
+  extraction: {
+    problem: { en: 'Sometimes a tooth is too damaged to save.', am: 'አንዳንድ ጊዜ ጥርስ ለማዳን በጣም ተጎድቶ ይሆናል።' },
+    treat: { en: 'We numb the area and remove it gently.', am: 'ቦታውን አደንዝዘን በቀስታ እንነቅለዋለን።' },
+    result: {
+      en: 'The gum heals, and we can talk about replacing it.',
+      am: 'ድዱ ይድናል፤ በምትኩ ጥርስ ስለማስገባትም እንነጋገራለን።',
+    },
+  },
+  rootcanal: {
+    problem: {
+      en: 'An infection inside the tooth causes deep pain.',
+      am: 'በጥርሱ ውስጥ ያለ ኢንፌክሽን ጥልቅ ሕመም ያስከትላል።',
+    },
+    treat: { en: 'We clean the inside of the tooth and seal it.', am: 'የጥርሱን ውስጥ አጽድተን እንዘጋዋለን።' },
+    result: { en: 'Your own tooth is saved: no extraction.', am: 'የራስዎ ጥርስ ይድናል፤ መንቀል አያስፈልግም።' },
+  },
+  crowns: {
+    problem: { en: 'A cracked or weak tooth can break further.', am: 'የተሰነጠቀ ወይም የደከመ ጥርስ የበለጠ ሊሰበር ይችላል።' },
+    treat: { en: 'A made-to-fit crown covers and protects it.', am: 'ለጥርስዎ የተሠራ ዘውድ ሸፍኖ ይጠብቀዋል።' },
+    result: { en: 'It looks natural and you chew with confidence.', am: 'ተፈጥሯዊ ይመስላል፤ ያለ ስጋት ያኝካሉ።' },
+  },
+  braces: {
+    problem: {
+      en: 'Crooked teeth are harder to clean and can affect your bite.',
+      am: 'ጠማማ ጥርስ ለማጽዳት ያስቸግራል፤ አነካከስንም ያበላሻል።',
+    },
+    treat: { en: 'Braces move them gently, little by little.', am: 'ብሬስ ጥርሶቹን ቀስ በቀስ በለስላሳ ያንቀሳቅሳል።' },
+    result: { en: 'A straight, healthy smile.', am: 'ቀጥ ያለ፣ ጤናማ ፈገግታ።' },
+  },
+  whitening: {
+    problem: { en: 'Coffee, tea and time can stain teeth.', am: 'ቡና፣ ሻይና ጊዜ ጥርስን ያቆሽሻሉ።' },
+    treat: { en: 'A safe whitening treatment lifts the stains.', am: 'ደህንነቱ የተጠበቀ የማንጣት ሕክምና ቆሻሻውን ያስለቅቃል።' },
+    result: { en: 'A brighter, natural-looking smile.', am: 'ይበልጥ የደመቀና ተፈጥሯዊ ፈገግታ።' },
+  },
+  implants: {
+    problem: {
+      en: 'A missing tooth leaves a gap and weakens the bite.',
+      am: 'የጎደለ ጥርስ ክፍተት ይተዋል፤ ማኘክንም ያዳክማል።',
+    },
+    treat: { en: 'A small post is placed where the root was.', am: 'ስሩ በነበረበት ቦታ ትንሽ ምሰሶ ይተከላል።' },
+    result: { en: 'A new, fixed tooth that looks natural.', am: 'ተፈጥሯዊ የሚመስል አዲስ ቋሚ ጥርስ።' },
+  },
+  dentures: {
+    problem: {
+      en: 'Many missing teeth make eating and smiling hard.',
+      am: 'ብዙ ጥርስ ሲጎድል መብላትና ፈገግ ማለት ያስቸግራል።',
+    },
+    treat: { en: 'We make a set of teeth that fits your mouth.', am: 'ለአፍዎ የሚመጥን የጥርስ ስብስብ እንሠራለን።' },
+    result: { en: 'Eat, speak and smile with confidence.', am: 'በልበ ሙሉነት ይበላሉ፣ ይናገራሉ፣ ፈገግ ይላሉ።' },
+  },
+  kids: {
+    problem: {
+      en: "Children's teeth need care from the very first tooth.",
+      am: 'የልጆች ጥርስ ከመጀመሪያው ጥርስ ጀምሮ እንክብካቤ ይፈልጋል።',
+    },
+    treat: { en: 'We check gently and teach good brushing.', am: 'በለስላሳ እንመረምራለን፤ ትክክለኛ አቦራረሽንም እናስተምራለን።' },
+    result: { en: 'Healthy teeth and a happy, confident child.', am: 'ጤናማ ጥርስና ደስተኛ፣ በራሱ የሚተማመን ልጅ።' },
+  },
+  gums: {
+    problem: {
+      en: 'Bleeding or swollen gums are an early warning.',
+      am: 'የሚደማ ወይም ያበጠ ድድ የመጀመሪያ ማስጠንቀቂያ ነው።',
+    },
+    treat: {
+      en: 'We clean below the gum line and treat the cause.',
+      am: 'ከድድ መስመር በታች አጽድተን መንስኤውን እናክማለን።',
+    },
+    result: { en: 'Firm, healthy gums that protect your teeth.', am: 'ጥርስዎን የሚጠብቅ ጠንካራ፣ ጤናማ ድድ።' },
+  },
 };
