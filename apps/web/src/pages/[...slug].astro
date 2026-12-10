@@ -7,9 +7,20 @@ import Base from '../layouts/Base.astro';
 import FindUs from '../components/FindUs.astro';
 import LiveStatus from '../components/LiveStatus.astro';
 import NeedPicker from '../components/NeedPicker.astro';
+import ServiceExplorer from '../components/ServiceExplorer.astro';
 import ToothDiagram from '../components/ToothDiagram.astro';
 import VisitSteps from '../components/VisitSteps.astro';
-import { type Locale, type Page, NAV, TEXT, pathOf } from '../lib/site';
+import {
+  FAQ_GROUPS,
+  FAQ_GROUP_NAMES,
+  HERO_LINE,
+  type Locale,
+  type Page,
+  NAV,
+  TEXT,
+  TOOLS,
+  pathOf,
+} from '../lib/site';
 
 export async function getStaticPaths() {
   const entries = await getCollection('pages');
@@ -30,11 +41,21 @@ const etHours = `${formatEtTime(toMinutes(opens), locale)} – ${formatEtTime(to
 const clockHours = `${opens} – ${closes}`;
 const withDiagram = page === 'home' || page === 'services';
 const telegram = telegramUrl();
-const faqLd = data.faqs
+const line = HERO_LINE[locale];
+const words = data.heading.split(' ');
+const faqs = data.faqs ?? [];
+/** Line icons for the hero's tools (24 × 24). */
+const TOOL_ICONS = {
+  mirror: 'M15 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10ZM11.5 12.5 3 21',
+  brush: 'M3 17h13M16 17l5-5M6 17v-4M9 17v-4M12 17v-4',
+  probe: 'M3 21 15 9c2-2 5-2 5 1 0 2-2 3-3 2',
+  floss: 'M5 6h10v12H5zM15 9c3 0 5 2 5 5v7M8 10h4M8 14h4',
+} as const;
+const faqLd = faqs.length
   ? {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: data.faqs.map((f) => ({
+      mainEntity: faqs.map((f) => ({
         '@type': 'Question',
         name: f.q,
         acceptedAnswer: { '@type': 'Answer', text: f.a },
@@ -48,10 +69,43 @@ const faqLd = data.faqs
     class:list={['opening', { 'with-diagram': withDiagram || page === 'contact', home: page === 'home' }]}
   >
     <div class="opening-text">
-      <h1>{data.heading}</h1>
+      <h1>
+        {
+          words.map((w, i) => (
+            <>
+              <span class="w" style={`--i:${i}`}>
+                {w}
+              </span>{' '}
+            </>
+          ))
+        }
+      </h1>
+      {
+        page === 'home' ? (
+          <p class="live-line">
+            <span class="visually-hidden">
+              {line.before}
+              {line.words.join(', ')}
+              {line.after}
+            </span>
+            <span aria-hidden="true">
+              {line.before}
+              <span class="rot">
+                {line.words.map((w, i) => (
+                  <span style={`--i:${i}`}>{w}</span>
+                ))}
+              </span>
+              {line.after}
+            </span>
+          </p>
+        ) : null
+      }
       <p class="lead">{data.lead}</p>
       <p class="actions">
-        <a class="button primary" href={`tel:${phone}`}>{TEXT.callLong[locale]}</a>
+        <a class="button primary" href={`tel:${phone}`}>
+          <span>{TEXT.callLong[locale]}</span>
+          <span class="button-num">{displayPhone(phone)}</span>
+        </a>
         {
           telegram ? (
             <a class="button" href={telegram} rel="noopener">
@@ -62,18 +116,37 @@ const faqLd = data.faqs
       </p>
       {page === 'home' ? <LiveStatus locale={locale} clock /> : null}
     </div>
-    {withDiagram ? <ToothDiagram locale={locale} /> : null}
+    {
+      withDiagram ? (
+        <div class="diagram-wrap">
+          <ToothDiagram locale={locale} />
+          <div class="tools" role="group" aria-label={TEXT.tools[locale]} hidden>
+            <span class="tools-label">{TEXT.tools[locale]}</span>
+            {TOOLS.map((tool) => (
+              <button type="button" class="tool-btn" data-tool={tool.id} aria-pressed="false">
+                <svg class="tool-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path d={TOOL_ICONS[tool.id]} />
+                </svg>
+                {tool.name[locale]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null
+    }
     {page === 'contact' ? <FindUs locale={locale} /> : null}
   </section>
 
   {
     page === 'home' || page === 'contact' ? (
-      <section class="visit" aria-label={TEXT.visit[locale]}>
+      <section class="visit reveal" aria-label={TEXT.visit[locale]}>
         <div>
           <h2>{TEXT.hours[locale]}</h2>
           <p>{TEXT.days[locale]}</p>
           <p class="big">{etHours}</p>
-          <p class="small">{TEXT.clock[locale]} {clockHours}</p>
+          <p class="small">
+            {TEXT.clock[locale]} {clockHours}
+          </p>
         </div>
         <div>
           <h2>{TEXT.address[locale]}</h2>
@@ -97,15 +170,13 @@ const faqLd = data.faqs
     ) : null
   }
 
+  {page === 'home' || page === 'services' ? <ServiceExplorer locale={locale} /> : null}
+
   {page === 'home' ? <NeedPicker locale={locale} /> : null}
 
-  <section class="prose">
-    <Content />
-  </section>
-
   {
-    page === 'home' ? (
-      <section class="services" aria-label={TEXT.ourServices[locale]}>
+    page === 'services' ? (
+      <section class="services reveal" aria-label={TEXT.ourServices[locale]}>
         <h2>{TEXT.ourServices[locale]}</h2>
         <dl>
           {CLINIC.services.map((s) => (
@@ -119,27 +190,43 @@ const faqLd = data.faqs
             <dd>{TEXT.moreAbout[locale]}</dd>
           </div>
         </dl>
-        <p class="note">
-          {TEXT.noPrices[locale]} <a href={pathOf(locale, 'services')}>{NAV.services[locale]}</a>
-        </p>
+        <p class="note">{TEXT.noPrices[locale]}</p>
       </section>
     ) : null
   }
 
+  <section class="prose">
+    <Content />
+  </section>
+
   {page === 'home' ? <VisitSteps locale={locale} /> : null}
 
-  {page === 'services' ? <p class="note">{TEXT.noPrices[locale]}</p> : null}
+  {
+    page === 'home' ? (
+      <p class="more-links reveal">
+        <a href={pathOf(locale, 'services')}>{TEXT.allServices[locale]} →</a>
+        <a href={pathOf(locale, 'faq')}>{TEXT.faqMore[locale]} →</a>
+      </p>
+    ) : null
+  }
 
   {
-    data.faqs ? (
-      <section class="faq">
-        {data.faqs.map((f) => (
-          <details>
-            <summary>{f.q}</summary>
-            <p>{f.a}</p>
-          </details>
+    faqs.length ? (
+      <div class="faq">
+        {FAQ_GROUPS.filter((g) => faqs.some((f) => (f.group ?? 'booking') === g)).map((g) => (
+          <section class="faq-group reveal" aria-labelledby={`faq-${g}`}>
+            <h2 id={`faq-${g}`}>{FAQ_GROUP_NAMES[g][locale]}</h2>
+            {faqs
+              .filter((f) => (f.group ?? 'booking') === g)
+              .map((f) => (
+                <details>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+          </section>
         ))}
-      </section>
+      </div>
     ) : null
   }
 </Base>

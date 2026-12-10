@@ -70,20 +70,68 @@ function tick() {
   }
 }
 
-tick();
-setInterval(tick, 30_000);
+/**
+ * Everything below starts once the page has loaded and the browser is idle: rewriting the status
+ * and clock during load made the browser lay the whole Ge'ez page out again (Lighthouse blocking
+ * time on the Amharic pages). Until then the page shows the static hours, which are always true.
+ */
+function start() {
+  tick();
+  setInterval(tick, 30_000);
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-  if (!navigator.clipboard) continue;
-  button.hidden = false;
-  const label = button.textContent;
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy!);
-      button.textContent = button.dataset.done!;
-      setTimeout(() => (button.textContent = label), 2000);
-    } catch {
-      // Copy refused (e.g. no permission): the address stays on the page to copy by hand.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    if (!navigator.clipboard) continue;
+    button.hidden = false;
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        button.textContent = button.dataset.done!;
+        setTimeout(() => (button.textContent = label), 2000);
+      } catch {
+        // Copy refused (e.g. no permission): the address stays on the page to copy by hand.
+      }
+    });
+  }
+
+  // The hero's tools: a tap plays that tool on the tooth diagram (CSS animates [data-tool]).
+  const diagram = document.querySelector<SVGSVGElement>('.tooth-diagram');
+  const toolButtons = document.querySelectorAll<HTMLButtonElement>('button[data-tool]');
+  if (diagram && toolButtons.length) {
+    toolButtons[0]!.closest<HTMLElement>('.tools')!.hidden = false;
+    for (const button of toolButtons) {
+      button.addEventListener('click', () => {
+        diagram.removeAttribute('data-tool');
+        void diagram.getBoundingClientRect(); // restart the animation even for the same tool
+        diagram.setAttribute('data-tool', button.dataset.tool!);
+        for (const b of toolButtons) b.setAttribute('aria-pressed', String(b === button));
+      });
     }
-  });
+  }
+
+  // Sections glide in as they scroll into view. Without the script (or with reduced motion,
+  // see site.css) everything is simply there.
+  document.documentElement.classList.add('js');
+  const reveal =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('in');
+              reveal?.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -6% 0px' },
+        )
+      : null;
+  for (const el of document.querySelectorAll('.reveal')) {
+    if (reveal) reveal.observe(el);
+    else el.classList.add('in');
+  }
 }
+
+const whenIdle = (fn: () => void) =>
+  'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 300);
+if (document.readyState === 'complete') whenIdle(start);
+else addEventListener('load', () => whenIdle(start), { once: true });

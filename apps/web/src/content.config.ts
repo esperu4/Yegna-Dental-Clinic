@@ -10,7 +10,15 @@ const pages = defineCollection({
     description: z.string().max(170),
     heading: z.string(),
     lead: z.string(),
-    faqs: z.array(z.object({ q: z.string(), a: z.string() })).optional(),
+    faqs: z
+      .array(
+        z.object({
+          q: z.string(),
+          a: z.string(),
+          group: z.enum(['booking', 'costs', 'treatment', 'reminders', 'visit']).optional(),
+        }),
+      )
+      .optional(),
   }),
 });
 

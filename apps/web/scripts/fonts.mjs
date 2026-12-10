@@ -57,11 +57,10 @@ const jobs = [
     fontFile('@fontsource-variable/instrument-sans', 'instrument-sans-latin-wdth-normal.woff2'),
     latin,
   ],
-  // Headlines and big figures: Plus Jakarta Sans (owner's request 2026-12-10, replacing the
-  // condensed Instrument Sans in headings).
+  // Headings (owner's request 2026-12-10: elegant and respectful): Cormorant Garamond for Latin…
   [
     'display.woff2',
-    fontFile('@fontsource-variable/plus-jakarta-sans', 'plus-jakarta-sans-latin-wght-normal.woff2'),
+    fontFile('@fontsource-variable/cormorant-garamond', 'cormorant-garamond-latin-wght-normal.woff2'),
     latin,
   ],
 ];

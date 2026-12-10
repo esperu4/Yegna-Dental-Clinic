@@ -33,10 +33,16 @@ for (const page of pages) {
       (m) => m[1],
     ),
   );
-  // Fonts a stylesheet loads count too (woff2 is already compressed: its own size).
+  // Fonts a stylesheet loads count too (woff2 is already compressed: its own size). A browser
+  // fetches a font only for characters on the page (unicode-range): Ethiopic faces on Amharic
+  // pages, the Latin display face on English ones, the Latin text face everywhere (digits).
+  // The "አማርኛ" link on English pages is set in the system font for that reason (site.css).
+  const lang = /<html lang="(\w+)"/.exec(html)?.[1];
+  const needed = (font) =>
+    /ethiopic/.test(font) ? lang === 'am' : /display/.test(font) ? lang === 'en' : true;
   for (const css of [...assets].filter((a) => a.endsWith('.css'))) {
     for (const m of readFileSync(join(DIST, css), 'utf8').matchAll(/url\((\/fonts\/[^)]+\.woff2)\)/g))
-      assets.add(m[1]);
+      if (needed(m[1])) assets.add(m[1]);
   }
   let total = gz(page);
   for (const asset of assets) {

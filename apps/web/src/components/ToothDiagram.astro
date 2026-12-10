@@ -67,4 +67,25 @@ const ticks = Array.from({ length: 27 }, (_, i) => 56 + i * 10);
       ))
     }
   </g>
+
+  <!-- Tools (the hero's tool buttons set data-tool; src/scripts/live.ts) -->
+  <g class="tool t-mirror" aria-hidden="true">
+    <path d="M24 130 L62 88"></path>
+    <circle cx="70" cy="78" r="16"></circle>
+    <path class="shine" d="M100 70 C130 58 210 58 240 70"></path>
+  </g>
+  <g class="tool t-brush" aria-hidden="true">
+    <rect x="186" y="34" width="110" height="10" rx="5"></rect>
+    <path d="M192 34v-14M200 34v-14M208 34v-14M216 34v-14M224 34v-14"></path>
+    <circle class="bubble" cx="150" cy="56" r="4"></circle>
+    <circle class="bubble" cx="172" cy="48" r="3"></circle>
+    <circle class="bubble" cx="196" cy="58" r="4"></circle>
+  </g>
+  <g class="tool t-probe" aria-hidden="true">
+    <path d="M300 20 L216 98"></path>
+    <circle class="ripple" cx="214" cy="100" r="6"></circle>
+  </g>
+  <g class="tool t-floss" aria-hidden="true">
+    <path d="M258 10 C252 80 252 160 258 230"></path>
+  </g>
 </svg>

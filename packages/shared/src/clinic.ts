@@ -10,7 +10,23 @@ export const CLINIC_DETAILS_CONFIRMED = true;
 
 type Text = { am: string; en: string };
 
+/** The website animates each service by its `id` (apps/web ServiceExplorer). */
+export type ServiceId =
+  | 'checkup'
+  | 'cleaning'
+  | 'fillings'
+  | 'extraction'
+  | 'rootcanal'
+  | 'crowns'
+  | 'braces'
+  | 'whitening'
+  | 'implants'
+  | 'dentures'
+  | 'kids'
+  | 'gums';
+
 export interface ClinicService {
+  id: ServiceId;
   name: Text;
   about: Text;
 }
@@ -29,26 +45,104 @@ export const CLINIC = {
    * BotFather: the website then hides its Telegram links rather than point at nobody.
    */
   patientBot: null as string | null,
-  /** E.164; the first is the main line (tap-to-call). */
-  phones: ['+251911230703', '+251910554822'],
+  /** E.164; the first is the main line (tap-to-call): the one ending 4822 (owner, 2026-12-10). */
+  phones: ['+251910554822', '+251911230703'],
   /** Opening hours as published (JSON-LD, website); the bot shows the live weekly hours. */
   openingHours: { days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], opens: '09:00', closes: '18:00' },
+  /**
+   * Services shown on the website and in the patient bot. The first four are the tooth diagram's
+   * callouts (in this order). Extended on the owner's request, 2026-12-10: confirm each is offered.
+   */
   services: [
     {
+      id: 'checkup',
       name: { am: 'ምርመራ', en: 'Check-up' },
-      about: { am: 'የጥርስና የድድ ምርመራ፣ ምክር።', en: 'Teeth and gum examination and advice.' },
+      about: {
+        am: 'የጥርስና የድድ ሙሉ ምርመራ፣ ከግልጽ ምክር ጋር።',
+        en: 'A full look at your teeth and gums, with clear advice.',
+      },
     },
     {
-      name: { am: 'ማጽዳት', en: 'Cleaning' },
-      about: { am: 'የጥርስ ማጽዳትና የድድ እንክብካቤ።', en: 'Professional cleaning and gum care.' },
+      id: 'cleaning',
+      name: { am: 'የጥርስ ማጽዳት', en: 'Cleaning' },
+      about: {
+        am: 'ድድን ጤናማ ለማድረግ ቆሻሻና ግትር ክምችትን ማስወገድ።',
+        en: 'Removing plaque and tartar to keep gums healthy and breath fresh.',
+      },
     },
     {
+      id: 'fillings',
       name: { am: 'መሙላት', en: 'Fillings' },
-      about: { am: 'የተቦረቦረ ጥርስ መሙላት።', en: 'Fillings for decayed teeth.' },
+      about: {
+        am: 'የተቦረቦረ ጥርስን መጠገን፣ እንዲጠነክርና ሕመሙ እንዲቆም።',
+        en: 'Repairing decay so the tooth is strong and comfortable again.',
+      },
     },
     {
+      id: 'extraction',
       name: { am: 'መንቀል', en: 'Extractions' },
-      about: { am: 'ጥርስ መንቀል።', en: 'Tooth extraction.' },
+      about: { am: 'ሊድን የማይችልን ጥርስ በጥንቃቄ መንቀል።', en: 'Gently removing a tooth that cannot be saved.' },
+    },
+    {
+      id: 'rootcanal',
+      name: { am: 'የጥርስ ስር ሕክምና', en: 'Root canal' },
+      about: {
+        am: 'ጥርሱን ከመንቀል ለማዳን የውስጡን ክፍል ማከም።',
+        en: 'Treating the inside of a tooth to save it from extraction.',
+      },
+    },
+    {
+      id: 'crowns',
+      name: { am: 'ዘውድና ድልድይ', en: 'Crowns and bridges' },
+      about: {
+        am: 'የተሰበረ ወይም የጎደለ ጥርስን የሚመልሱ ሽፋንና ድልድይ።',
+        en: 'Caps and bridges that restore broken or missing teeth.',
+      },
+    },
+    {
+      id: 'braces',
+      name: { am: 'የጥርስ ማስተካከያ (ብሬስ)', en: 'Braces' },
+      about: {
+        am: 'ጥርስን ቀስ በቀስ ማስተካከልና አነካከስን ማሳመር።',
+        en: 'Straightening teeth and correcting the bite over time.',
+      },
+    },
+    {
+      id: 'whitening',
+      name: { am: 'ጥርስ ማንጣት', en: 'Whitening' },
+      about: {
+        am: 'የጥርስዎን የተፈጥሮ ቀለም በደህንነት ማድመቅ።',
+        en: 'Brightening the natural colour of your teeth, safely.',
+      },
+    },
+    {
+      id: 'implants',
+      name: { am: 'የጥርስ ተከላ', en: 'Implants' },
+      about: { am: 'ለጎደለ ጥርስ የሚተከል ቋሚ ስርና ጥርስ።', en: 'A fixed root and tooth to replace a missing one.' },
+    },
+    {
+      id: 'dentures',
+      name: { am: 'ሰው ሠራሽ ጥርስ', en: 'Dentures' },
+      about: {
+        am: 'ፈገግታንና ማኘክን የሚመልስ ተነቃይ ጥርስ።',
+        en: 'Removable teeth that restore your smile and chewing.',
+      },
+    },
+    {
+      id: 'kids',
+      name: { am: 'የልጆች የጥርስ ሕክምና', en: "Children's dentistry" },
+      about: {
+        am: 'ለልጆች ጥርስ ለስላሳ እንክብካቤ፣ ጥሩ ልማድም ከልጅነት።',
+        en: 'Gentle care for young teeth, and good habits early.',
+      },
+    },
+    {
+      id: 'gums',
+      name: { am: 'የድድ ሕክምና', en: 'Gum care' },
+      about: {
+        am: 'የሚደማ ወይም የሚያም ድድን ማከምና ጤናማ ማቆየት።',
+        en: 'Treating bleeding or sore gums and keeping them healthy.',
+      },
     },
   ] satisfies ClinicService[],
 } as const;

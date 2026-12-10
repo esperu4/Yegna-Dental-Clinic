@@ -56,6 +56,14 @@ export const TEXT = {
   visit: { am: 'ጉብኝት', en: 'Visiting us' },
   clock: { am: 'በ24 ሰዓት:', en: '24-hour clock:' },
   byPhone: { am: 'ቀጠሮ በስልክ ብቻ ይያዛል።', en: 'Bookings are by phone only.' },
+  explore: { am: 'የምንሰጣቸው ሕክምናዎች', en: 'What we treat' },
+  exploreSub: {
+    am: 'አንድ ሕክምና ይንኩ፤ ምን እንደሚደረግ ይመልከቱ።',
+    en: 'Tap a treatment to see what happens.',
+  },
+  tools: { am: 'መሣሪያ ይሞክሩ', en: 'Try a tool' },
+  allServices: { am: 'ሁሉንም አገልግሎቶች ይመልከቱ', en: 'See every service' },
+  faqMore: { am: 'ሌሎች ጥያቄዎች', en: 'More questions' },
   notFound: { am: 'ገጹ አልተገኘም', en: 'Page not found' },
   backHome: { am: 'ወደ መነሻ ገጽ', en: 'Back to the home page' },
 } satisfies Record<string, Record<Locale, string>>;
@@ -157,3 +165,36 @@ export const anchorOf = (text: string) =>
     .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, '')
     .trim()
     .replace(/\s+/g, '-');
+
+/** The hero's live line: a treatment word that changes, inside a fixed sentence. */
+export const HERO_LINE: Record<Locale, { before: string; after: string; words: string[] }> = {
+  en: {
+    before: 'Expert care for ',
+    after: '',
+    words: ['check-ups', 'cleaning', 'fillings', 'braces', 'implants', 'whitening', 'children'],
+  },
+  am: {
+    before: 'በሙያና በጥንቃቄ፦ ',
+    after: '',
+    words: ['ምርመራ', 'ማጽዳት', 'መሙላት', 'ብሬስ', 'ተከላ', 'ማንጣት', 'የልጆች ሕክምና'],
+  },
+};
+
+/** The hero's dental tools: tapping one makes the tooth diagram react (src/scripts/live.ts). */
+export const TOOLS: { id: 'mirror' | 'brush' | 'probe' | 'floss'; name: Record<Locale, string> }[] = [
+  { id: 'mirror', name: { am: 'መስታወት', en: 'Mirror' } },
+  { id: 'brush', name: { am: 'ብሩሽ', en: 'Brush' } },
+  { id: 'probe', name: { am: 'መፈተሻ', en: 'Probe' } },
+  { id: 'floss', name: { am: 'ክር', en: 'Floss' } },
+];
+
+/** FAQ groups, in page order (`group` in src/content/{am,en}/faq.md). */
+export const FAQ_GROUPS = ['booking', 'costs', 'treatment', 'reminders', 'visit'] as const;
+export type FaqGroup = (typeof FAQ_GROUPS)[number];
+export const FAQ_GROUP_NAMES: Record<FaqGroup, Record<Locale, string>> = {
+  booking: { am: 'ቀጠሮ', en: 'Booking' },
+  costs: { am: 'ዋጋ', en: 'Costs' },
+  treatment: { am: 'ሕክምና', en: 'Treatment' },
+  reminders: { am: 'ማስታወሻና ግላዊነት', en: 'Reminders and privacy' },
+  visit: { am: 'ጉብኝት', en: 'Your visit' },
+};

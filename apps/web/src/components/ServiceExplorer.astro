@@ -1,0 +1,95 @@
+---
+/**
+ * "What we treat": every service as a chip; choosing one shows a small animated scene of what
+ * happens (an extraction lifts the tooth out, braces snap on and the wire draws across…).
+ * Radio buttons and CSS only, no script: a scene's animation plays each time it is shown. Without
+ * :has() every service simply shows, one after another. Motion is off with reduced motion.
+ * Scenes are line drawings in the site's hairline style, built from one shared tooth shape.
+ */
+import { CLINIC, type ServiceId } from '@yegna/shared';
+import { type Locale, TEXT } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const phone = CLINIC.phones[0];
+const services = CLINIC.services;
+const rules = services
+  .map((s) => `.explorer:has(#svc-${s.id}:checked) .svc-${s.id}{display:grid}`)
+  .join('');
+
+/** Where the tooth sits in a 240 × 180 scene, crown above the gum line (y ≈ 112). */
+const T = { x: 90, y: 38, w: 60, h: 84 };
+const tooth = (x = T.x, y = T.y, scale = 1, cls = 'tooth') => (
+  `<use href="#yd-tooth" class="${cls}" x="${x}" y="${y}" width="${T.w * scale}" height="${T.h * scale}"/>`
+);
+const gum = '<path class="gum" d="M0 112 C60 100 180 100 240 112 L240 180 L0 180Z"/>';
+const spark = (x: number, y: number, d = 0) =>
+  `<path class="spark" style="animation-delay:${d}s" d="M${x} ${y - 8}l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>`;
+
+const SCENES: Record<ServiceId, string> = {
+  checkup: `${tooth()}${gum}<g class="lens"><circle cx="120" cy="60" r="18"/><path d="M133 73l16 16"/></g>${spark(150, 40, 1.6)}`,
+  cleaning: `${tooth()}${gum}<g class="brush"><rect x="140" y="44" width="70" height="8" rx="4"/><path d="M144 44v-10M150 44v-10M156 44v-10M162 44v-10M168 44v-10"/></g>${[0, 0.4, 0.8, 1.2]
+    .map((d, i) => `<circle class="bubble" style="animation-delay:${d}s" cx="${104 + i * 11}" cy="50" r="${3 + (i % 2)}"/>`)
+    .join('')}`,
+  fillings: `${tooth()}${gum}<ellipse class="cavity" cx="122" cy="52" rx="9" ry="6"/><ellipse class="fill" cx="122" cy="52" rx="10" ry="7"/>${spark(140, 40, 1.4)}`,
+  extraction: `${gum}<ellipse class="socket" cx="120" cy="113" rx="22" ry="5"/>${tooth(T.x, T.y, 1, 'tooth lift')}<g class="forceps"><path d="M104 0 L110 46M136 0 L130 46"/></g>`,
+  rootcanal: `${tooth()}${gum}<path class="canal" pathLength="1" d="M112 58 C112 80 108 100 106 116 M128 58 C128 80 132 100 134 116"/>`,
+  crowns: `${tooth(T.x, T.y + 12, 1, 'tooth stump')}${gum}<path class="cap" d="M92 58 C92 36 104 30 112 34 C116 36 120 40 120 40 C120 40 124 36 128 34 C136 30 148 36 148 58 C140 62 100 62 92 58Z"/>`,
+  braces: `${[60, 120, 180]
+    .map((x) => tooth(x - 22, 46, 0.73))
+    .join('')}${gum}${[60, 120, 180]
+    .map((x, i) => `<rect class="bracket" style="animation-delay:${0.3 + i * 0.25}s" x="${x - 6}" y="64" width="12" height="10" rx="2"/>`)
+    .join('')}<path class="wire" pathLength="1" d="M48 69 C90 66 150 66 192 69"/>`,
+  whitening: `${tooth(T.x, T.y, 1, 'tooth whiten')}${gum}${spark(150, 36, 1)}${spark(86, 52, 1.4)}${spark(146, 78, 1.8)}`,
+  implants: `${gum}<g class="screw"><rect x="112" y="70" width="16" height="44" rx="3"/><path d="M110 80h20M110 90h20M110 100h20M112 110h16"/></g><path class="cap" d="M96 66 C96 44 108 38 116 42 C118 43 120 45 120 45 C120 45 122 43 124 42 C132 38 144 44 144 66 C136 70 104 70 96 66Z"/>`,
+  dentures: `<g class="upper">${[72, 96, 120, 144, 168]
+    .map((x) => `<rect x="${x - 10}" y="40" width="20" height="26" rx="8"/>`)
+    .join('')}<path class="plate" d="M50 40 C90 26 150 26 190 40"/></g><g class="lower">${[72, 96, 120, 144, 168]
+    .map((x) => `<rect x="${x - 10}" y="104" width="20" height="26" rx="8"/>`)
+    .join('')}<path class="plate" d="M50 130 C90 144 150 144 190 130"/></g>`,
+  kids: `<g class="bounce">${tooth(T.x + 6, T.y + 8, 0.8)}<circle class="eye" cx="112" cy="62" r="2.5"/><circle class="eye" cx="126" cy="62" r="2.5"/><path class="smile" d="M110 70 C115 76 123 76 128 70"/></g>${gum}${spark(152, 38, 0.6)}${spark(84, 46, 1.2)}`,
+  gums: `${tooth()}<path class="gum heal" d="M0 112 C60 100 180 100 240 112 L240 180 L0 180Z"/><path class="tick" pathLength="1" d="M160 40 l8 8 16-18"/>`,
+};
+---
+
+<section class="explorer reveal" aria-labelledby="explore-title">
+  <style is:inline set:html={rules}></style>
+  <div class="explorer-head">
+    <h2 id="explore-title">{TEXT.explore[locale]}</h2>
+    <p>{TEXT.exploreSub[locale]}</p>
+  </div>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <symbol id="yd-tooth" viewBox="0 0 60 84">
+      <path d="M10 20C8 6 18 0 24 4c4 2 6 4 6 4s2-2 6-4c6-4 16 2 14 16-1 8-3 14-5 20-1 16-3 30-7 38-2 4-6 2-6-4-1-10-2-20-2-24 0 4-1 14-2 24 0 6-4 8-6 4-4-8-6-22-7-38-2-6-4-12-5-20Z" />
+    </symbol>
+  </svg>
+  <fieldset class="svc-chips">
+    <legend class="visually-hidden">{TEXT.explore[locale]}</legend>
+    {
+      services.map((s, i) => (
+        <>
+          <input type="radio" name="svc" id={`svc-${s.id}`} checked={i === 0} />
+          <label for={`svc-${s.id}`}>{s.name[locale]}</label>
+        </>
+      ))
+    }
+  </fieldset>
+  <div class="svc-stage">
+    {
+      services.map((s) => (
+        <article class={`svc svc-${s.id}`} aria-labelledby={`svc-h-${s.id}`}>
+          <svg class="scene" viewBox="30 -30 180 170" aria-hidden="true" focusable="false" set:html={SCENES[s.id]} />
+          <div class="svc-text">
+            <h3 id={`svc-h-${s.id}`}>{s.name[locale]}</h3>
+            <p>{s.about[locale]}</p>
+            <a class="button primary" href={`tel:${phone}`}>
+              {TEXT.callLong[locale]}
+            </a>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</section>
