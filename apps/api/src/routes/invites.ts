@@ -24,6 +24,7 @@ import {
   translateRequest,
   uuidv7,
 } from '@yegna/shared';
+import { alertSecurityNow } from '../jobs/dispatch.ts';
 import { auditInsert, auditLockout } from '../lib/audit.ts';
 import { hashPin, newDeviceToken, sha256Hex } from '../lib/crypto.ts';
 import { CURRENT_VERSION, type Db, bumpVersion } from '../lib/db.ts';
@@ -112,7 +113,10 @@ inviteRoutes.post('/join', async (c) => {
   const ip = `join:${await ipKeyFor(c.req.header('CF-Connecting-IP'))}`;
   const attempt = await takeAttempt(db, [{ key: ip, max: JOIN_IP_MAX }], now);
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
-  if (attempt.lockedNow.length) await auditLockout(db, attempt.lockedNow, now);
+  if (attempt.lockedNow.length) {
+    await auditLockout(db, attempt.lockedNow, now);
+    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  }
 
   const found = await inviteUser(db, body.token, now);
   if (!found) return fail(c, 401, 'invite_invalid');
@@ -159,6 +163,8 @@ inviteRoutes.post('/join', async (c) => {
   // A fresh PIN from the Doctor's invite lifts any lockout on this name.
   await clearAttempts(db, [await enrolKeyForName(user.name)]);
   await attemptSucceeded(db, [], [ip], attempt.ticket);
+  // Tell the Doctor a phone just signed in (privacy review 2026-12-10).
+  c.executionCtx.waitUntil(alertSecurityNow(c.env));
   return c.json({ token, deviceId, user } satisfies EnrolResponse, 201);
 });
 

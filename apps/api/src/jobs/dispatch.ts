@@ -18,12 +18,14 @@ import {
   callListMessages,
   linkedTeam,
   movableHolidayReminders,
+  securityAlerts,
   tomorrowSummaries,
   unapprovedAlerts,
 } from './team.ts';
 
 /** Most important first: if the run's query budget runs out, the rest waits for the next hour. */
 const TEAM_JOBS = [
+  ['security', securityAlerts],
   ['tomorrow_summary', tomorrowSummaries],
   ['weekly_csv', weeklyCsv],
   ['call_list', callListMessages],
@@ -116,5 +118,29 @@ async function runPatientJobs(ctx: PatientJobContext) {
     } catch (err) {
       console.error('cron_job_failed', name, err instanceof Error ? err.name : 'unknown');
     }
+  }
+}
+
+/**
+ * Sends sign-in alerts right away (after an enrolment, an invite redeemed or a lockout), instead of
+ * waiting for the hourly run. Without the team bot it does nothing; failures only log.
+ */
+export async function alertSecurityNow(env: Env, now = Date.now(), notifier?: Notifier): Promise<void> {
+  const team = notifier ?? (env.TEAM_BOT_TOKEN ? telegramNotifier(env.TEAM_BOT_TOKEN) : null);
+  if (!team) return;
+  try {
+    const meter = meterD1(env.DB);
+    const db = getDb(meter.d1);
+    const ctx: JobContext = {
+      db,
+      meter,
+      notifier: team,
+      now,
+      local: utcToLocal(now),
+      pwaUrl: env.PWA_ORIGIN,
+    };
+    await securityAlerts(ctx, await linkedTeam(db));
+  } catch (err) {
+    console.error('security_alert_failed', err instanceof Error ? err.name : 'unknown');
   }
 }

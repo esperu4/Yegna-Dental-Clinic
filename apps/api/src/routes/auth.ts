@@ -16,6 +16,7 @@ import {
   updateMeRequest,
   uuidv7,
 } from '@yegna/shared';
+import { alertSecurityNow } from '../jobs/dispatch.ts';
 import { auditInsert, auditLockout } from '../lib/audit.ts';
 import {
   PIN_HASH_ITERATIONS,
@@ -77,7 +78,10 @@ auth.post('/setup', async (c) => {
     now,
   );
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
-  if (attempt.lockedNow.length) await auditLockout(db, attempt.lockedNow, now);
+  if (attempt.lockedNow.length) {
+    await auditLockout(db, attempt.lockedNow, now);
+    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  }
   if (!safeEqual(body.code, code)) return fail(c, 401, 'invalid_credentials');
 
   const { hash, salt } = await hashPin(body.pin);
@@ -128,7 +132,10 @@ auth.post('/enrol', async (c) => {
     now,
   );
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
-  if (attempt.lockedNow.length) await auditLockout(db, attempt.lockedNow, now);
+  if (attempt.lockedNow.length) {
+    await auditLockout(db, attempt.lockedNow, now);
+    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  }
 
   const active = await db
     .select()
@@ -164,6 +171,8 @@ auth.post('/enrol', async (c) => {
     auditInsert(db, { deviceId, user }, 'devices', deviceId, 'enrol', null, now),
   ]);
   await attemptSucceeded(db, [key], [ip], attempt.ticket);
+  // Tell the Doctor a phone just signed in (privacy review 2026-12-10).
+  c.executionCtx.waitUntil(alertSecurityNow(c.env));
   return c.json({ token, deviceId, user } satisfies EnrolResponse, 201);
 });
 
@@ -211,7 +220,10 @@ auth.post('/me/pin', requireDevice, async (c) => {
     now,
   );
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
-  if (attempt.lockedNow.length) await auditLockout(db, attempt.lockedNow, now);
+  if (attempt.lockedNow.length) {
+    await auditLockout(db, attempt.lockedNow, now);
+    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  }
 
   const me = await db.select().from(users).where(eq(users.id, session.user.id)).get();
   if (!me?.pinHash || !me.pinSalt || !(await verifyPin(body.currentPin, me.pinHash, me.pinSalt))) {

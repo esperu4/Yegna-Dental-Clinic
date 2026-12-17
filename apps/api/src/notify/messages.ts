@@ -373,3 +373,45 @@ export const botText = {
   /** For anyone the bot does not serve: the same generic text, confirming nothing. */
   refused: 'ይህን ማድረግ አይቻልም።\nThis can’t be done.',
 };
+
+/** A sign-in event the Doctor should know about (privacy review 2026-12-10, ADR 0005). */
+export interface SecurityEvent {
+  /** Clinic local date (YYYY-MM-DD) and minutes since midnight of the event. */
+  date: string;
+  minutes: number;
+}
+
+/**
+ * A phone was signed in to someone's account (name and PIN, or an invite link). Names are team
+ * members, never patients. A phone the Doctor does not recognise is signed out in Settings → Phones.
+ */
+export function newPhoneAlert(
+  r: Recipient,
+  e: SecurityEvent & { name: string; device: string },
+  pwaUrl: string,
+): OutgoingMessage {
+  // New phones are named "Hana · Android" by the app: don't repeat the name.
+  const who = e.device.startsWith(e.name) ? e.device : [e.name, e.device].filter(Boolean).join(' · ');
+  const when = `${dateOf(r, e.date)} ${timeOf(r, e.minutes)}`;
+  return {
+    text: say(
+      r,
+      `🔐 አዲስ ስልክ ገብቷል፦ ${cut(who, 60)} (${when})። እርስዎ ወይም ቡድንዎ ካልሆናችሁ በማስተካከያ → ስልኮች ያስወጡት።`,
+      `🔐 New phone signed in: ${cut(who, 60)} (${when}). If this wasn't you or your team, sign it out in Settings → Phones.`,
+    ),
+    buttons: [[openApp(r, `${pwaUrl}/#/devices`, 'ስልኮችን ክፈት', 'Open Phones')]],
+  };
+}
+
+/** Several wrong PINs: a name or a network was locked for a few minutes. */
+export function lockoutAlert(r: Recipient, e: SecurityEvent, pwaUrl: string): OutgoingMessage {
+  const when = `${dateOf(r, e.date)} ${timeOf(r, e.minutes)}`;
+  return {
+    text: say(
+      r,
+      `🔒 ብዙ የተሳሳቱ ፒኖች ተሞክረዋል (${when})፤ መግባት ለጥቂት ደቂቃዎች ታግዷል። ቡድንዎ ካልሆነ በማስተካከያ → ስልኮች ያልታወቀ ስልክ እንደሌለ ያረጋግጡ።`,
+      `🔒 Several wrong PINs were tried (${when}), so sign-in is paused for a few minutes. If this wasn't your team, check Settings → Phones for a phone you don't know.`,
+    ),
+    buttons: [[openApp(r, `${pwaUrl}/#/devices`, 'ስልኮችን ክፈት', 'Open Phones')]],
+  };
+}

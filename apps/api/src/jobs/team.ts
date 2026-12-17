@@ -5,7 +5,9 @@
  */
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import {
+  auditLog,
   bookings,
+  devices,
   importRows,
   imports,
   notificationLog,
@@ -25,7 +27,7 @@ import {
   callList,
   callListRange,
 } from '@yegna/shared';
-import { type LocalDateTime, addDays, localToUtc, parseIsoDate, toEthiopian } from '@yegna/time';
+import { type LocalDateTime, addDays, localToUtc, parseIsoDate, toEthiopian, utcToLocal } from '@yegna/time';
 import type { Db } from '../lib/db.ts';
 import type { QueryMeter } from '../lib/queryMeter.ts';
 import { deliverOnce, markSent, sentKeys } from '../notify/deliver.ts';
@@ -36,6 +38,8 @@ import {
   approvalDigest,
   callListMessage,
   clashAlert,
+  lockoutAlert,
+  newPhoneAlert,
   movableHolidayReminder,
   tomorrowSummary,
   unapprovedAlert,
@@ -373,4 +377,61 @@ function asPatientRow(b: BookingWithPatient): PatientRow {
 export async function bookingLinesBetween(db: Db, from: number, to: number): Promise<BookingLine[]> {
   const rows = await bookingsWhere(db, gte(bookings.startAt, from), lt(bookings.startAt, to));
   return rows.filter((b) => b.status !== 'cancelled' && b.status !== 'no_show').map(lineOf);
+}
+
+/** How far back security alerts look: covers a missed hourly run or two. */
+export const SECURITY_LOOKBACK_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Sign-in events for the Doctor (privacy review 2026-12-10, ADR 0005 amendment): a phone signed
+ * in to an account (`enrol`, or `join` from an invite link) and lockouts after wrong PINs. Runs
+ * hourly and right after each such event (alertSecurityNow), once per event per Doctor
+ * (`deliverOnce`). Lockouts at the same moment (a name and a network) are one alert.
+ */
+export async function securityAlerts(ctx: JobContext, team: Recipient[]): Promise<void> {
+  const doctors = team.filter((r) => r.role === 'doctor');
+  if (!doctors.length) return;
+  const rows = await ctx.db
+    .select({
+      action: auditLog.action,
+      at: auditLog.at,
+      deviceId: auditLog.deviceId,
+      name: users.name,
+      device: devices.label,
+    })
+    .from(auditLog)
+    .leftJoin(users, eq(users.id, auditLog.userId))
+    .leftJoin(devices, eq(devices.id, auditLog.deviceId))
+    .where(
+      and(
+        gte(auditLog.at, ctx.now - SECURITY_LOOKBACK_MS),
+        inArray(auditLog.action, ['enrol', 'join', 'lockout']),
+      ),
+    )
+    .orderBy(asc(auditLog.at))
+    .limit(30)
+    .all();
+  const seenLockouts = new Set<number>();
+  for (const row of rows) {
+    const local = utcToLocal(row.at);
+    const event = { date: local.date, minutes: local.minutes };
+    const isLockout = row.action === 'lockout';
+    if (isLockout && seenLockouts.has(row.at)) continue;
+    if (isLockout) seenLockouts.add(row.at);
+    if (!isLockout && (!row.deviceId || !row.name)) continue;
+    const key = isLockout ? `lockout:${row.at}` : `device:${row.deviceId}`;
+    for (const r of doctors) {
+      if (!hasBudget(ctx)) return;
+      await deliverOnce(
+        ctx.db,
+        ctx.notifier,
+        { kind: 'security', key, chatId: r.chatId },
+        () =>
+          isLockout
+            ? lockoutAlert(r, event, ctx.pwaUrl)
+            : newPhoneAlert(r, { ...event, name: row.name!, device: row.device ?? '' }, ctx.pwaUrl),
+        ctx.now,
+      );
+    }
+  }
 }

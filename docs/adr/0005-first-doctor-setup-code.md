@@ -86,5 +86,8 @@ The owner found typing a setup code, names and PINs too hard. Now:
   names are public to anyone with the app's address. To keep guessing impractical, every PIN chosen
   through an invite has **6 digits** (privacy review 2026-12-10). Older 4–5 digit Staff PINs still
   work until they are next reset.
-- **Follow-up (not yet built):** alert the Doctor in the team bot on lockouts and on every new phone
-  joined, so a takeover attempt is noticed.
+- **Sign-in alerts (built 2026-12-17):** every Doctor with Telegram linked gets a Yegna Team message
+  when a phone signs in to an account (name and PIN, or an invite link) and when wrong PINs lock
+  a name or network, with an "Open Phones" button to sign an unknown phone out. Sent right after
+  the event and again by the hourly job if that failed; once per event (`notification_log`).
+  Code: `securityAlerts` in `apps/api/src/jobs/team.ts`.
