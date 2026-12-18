@@ -392,7 +392,12 @@ describe('team bot: approving (PRD §13, §10)', () => {
     const sent: OutgoingMessage[] = [];
     const telegram: Notifier = { send: async (_chat, m) => void sent.push(m) };
     await runHourly(env, localToUtc(addDays(monday(), -3), 9 * 60), telegram);
-    const data = sent[0]!.buttons![0]![0]! as { data: string };
+    // The digest is the message with the "Approve listed" button (sign-in alerts may come first).
+    const digest = sent.find((m) => {
+      const first = m.buttons?.[0]?.[0];
+      return first !== undefined && 'data' in first && first.data.startsWith('all:');
+    });
+    const data = digest!.buttons![0]![0]! as { data: string };
     expect(data.data).toMatch(/^all:/);
     // A booking made after the digest was sent is not in it.
     const later = await staffBooking(15);

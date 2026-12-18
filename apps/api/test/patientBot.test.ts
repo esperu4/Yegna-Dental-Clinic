@@ -8,6 +8,7 @@ import type { Transformer } from 'grammy';
 import { type EnrolResponse, type SyncOp, uuidv7 } from '@yegna/shared';
 import { addDays, localDateOf, localToUtc, weekdayOf } from '@yegna/time';
 import { runHourly } from '../src/jobs/dispatch.ts';
+import { PATIENT_CATCH_UP_MS } from '../src/jobs/patient.ts';
 import { getDb } from '../src/lib/db.ts';
 import type { Notifier, OutgoingMessage } from '../src/notify/notifier.ts';
 import { patientBot } from '../src/routes/patientBot.ts';
@@ -364,6 +365,11 @@ describe('messages to patients: only for approved bookings (PRD §14, §20 M5)',
     const told = await withoutPatientBot(() => book(doctor, 10));
     const telegram = new FakeTelegram();
     const sunday = addDays(monday(), -1);
+    // Never confirmed: its last change is older than the hourly confirmation catch-up. (Without
+    // this, on Friday evenings "Sunday 18:00" fell inside the 48 h catch-up and it was confirmed.)
+    await env.DB.prepare('UPDATE bookings SET updated_at = ? WHERE id = ?')
+      .bind(at(sunday, 17) - PATIENT_CATCH_UP_MS - 60 * 60_000, told)
+      .run();
     await runHourly(env, at(sunday, 17), new FakeTelegram(), telegram);
     expect(telegram.to(PATIENT_CHAT, '🔔')).toHaveLength(0);
     await runHourly(env, at(sunday, 18), new FakeTelegram(), telegram);
