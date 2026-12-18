@@ -28,7 +28,7 @@ import { alertSecurityNow } from '../jobs/dispatch.ts';
 import { auditInsert, auditLockout } from '../lib/audit.ts';
 import { hashPin, newDeviceToken, sha256Hex } from '../lib/crypto.ts';
 import { CURRENT_VERSION, type Db, bumpVersion } from '../lib/db.ts';
-import { type AppEnv, fail, parseBody } from '../lib/http.ts';
+import { type AppEnv, fail, inBackground, parseBody } from '../lib/http.ts';
 import { attemptSucceeded, clearAttempts, ipKeyFor, takeAttempt } from '../lib/rateLimit.ts';
 import { requireDevice, requireDoctor } from '../lib/session.ts';
 import { enrolKeyForName } from './auth.ts';
@@ -115,7 +115,7 @@ inviteRoutes.post('/join', async (c) => {
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
   if (attempt.lockedNow.length) {
     await auditLockout(db, attempt.lockedNow, now);
-    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+    inBackground(c, alertSecurityNow(c.env));
   }
 
   const found = await inviteUser(db, body.token, now);
@@ -164,7 +164,7 @@ inviteRoutes.post('/join', async (c) => {
   await clearAttempts(db, [await enrolKeyForName(user.name)]);
   await attemptSucceeded(db, [], [ip], attempt.ticket);
   // Tell the Doctor a phone just signed in (privacy review 2026-12-10).
-  c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  inBackground(c, alertSecurityNow(c.env));
   return c.json({ token, deviceId, user } satisfies EnrolResponse, 201);
 });
 

@@ -30,3 +30,16 @@ export async function parseBody<T extends z.ZodType>(c: Context, schema: T): Pro
   const result = schema.safeParse(raw);
   return result.success ? result.data : null;
 }
+
+/**
+ * Work that may finish after the response (a Telegram alert). On Workers it goes to waitUntil;
+ * where there is no execution context (the PWA's sync simulation calls the app directly) it runs
+ * unawaited, and its failure is ignored.
+ */
+export function inBackground(c: Context, work: Promise<unknown>): void {
+  try {
+    c.executionCtx.waitUntil(work);
+  } catch {
+    void work.catch(() => undefined);
+  }
+}

@@ -27,7 +27,7 @@ import {
   verifyPin,
 } from '../lib/crypto.ts';
 import { CURRENT_VERSION, type Db, bumpVersion, withVersion } from '../lib/db.ts';
-import { type AppEnv, fail, parseBody } from '../lib/http.ts';
+import { type AppEnv, fail, inBackground, parseBody } from '../lib/http.ts';
 import { LIMITS, attemptSucceeded, ipKeyFor, takeAttempt } from '../lib/rateLimit.ts';
 import { requireDevice } from '../lib/session.ts';
 
@@ -80,7 +80,7 @@ auth.post('/setup', async (c) => {
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
   if (attempt.lockedNow.length) {
     await auditLockout(db, attempt.lockedNow, now);
-    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+    inBackground(c, alertSecurityNow(c.env));
   }
   if (!safeEqual(body.code, code)) return fail(c, 401, 'invalid_credentials');
 
@@ -134,7 +134,7 @@ auth.post('/enrol', async (c) => {
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
   if (attempt.lockedNow.length) {
     await auditLockout(db, attempt.lockedNow, now);
-    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+    inBackground(c, alertSecurityNow(c.env));
   }
 
   const active = await db
@@ -172,7 +172,7 @@ auth.post('/enrol', async (c) => {
   ]);
   await attemptSucceeded(db, [key], [ip], attempt.ticket);
   // Tell the Doctor a phone just signed in (privacy review 2026-12-10).
-  c.executionCtx.waitUntil(alertSecurityNow(c.env));
+  inBackground(c, alertSecurityNow(c.env));
   return c.json({ token, deviceId, user } satisfies EnrolResponse, 201);
 });
 
@@ -222,7 +222,7 @@ auth.post('/me/pin', requireDevice, async (c) => {
   if (!attempt.ok) return fail(c, 429, 'locked', { retryAfterMs: attempt.retryAfterMs });
   if (attempt.lockedNow.length) {
     await auditLockout(db, attempt.lockedNow, now);
-    c.executionCtx.waitUntil(alertSecurityNow(c.env));
+    inBackground(c, alertSecurityNow(c.env));
   }
 
   const me = await db.select().from(users).where(eq(users.id, session.user.id)).get();
