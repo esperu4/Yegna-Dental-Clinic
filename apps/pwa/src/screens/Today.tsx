@@ -14,17 +14,39 @@ import { GRID_STEP_MIN, addDays, localDateOf, utcToLocal, weekdayName, weekdayOf
 import { BookingSheet, type SheetMode } from '../components/BookingSheet.tsx';
 import { QuickPrefs } from '../components/QuickPrefs.tsx';
 import { SyncPill } from '../components/SyncPill.tsx';
+import { Icon } from '../components/icons.tsx';
+import { useAction } from '../components/ui.tsx';
 import { BlockList, BlockSheet, DayRuleSheet } from '../components/doctorDay.tsx';
 import { BookingDetails, NoticeList, StatusChip } from '../components/bookingCards.tsx';
 import { locale, t } from '../i18n/index.ts';
 import { useDayPlan, useMinute, usePatients, useProcedures, useWeekPlans } from '../lib/dayData.ts';
-import { formatDate, formatDateRange, formatHourMark, formatTime, initialOf } from '../lib/format.ts';
+import {
+  formatDate,
+  formatDateRange,
+  formatHourMark,
+  formatLength,
+  formatPhone,
+  formatShortDate,
+  formatTime,
+  initialOf,
+} from '../lib/format.ts';
 import { go } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
-import { type DayPlan, dayRange, needsAttention, startMinOf } from '../lib/schedule.ts';
+import {
+  type DayPlan,
+  cardActions,
+  dayRange,
+  deskList,
+  freeGaps,
+  needsAttention,
+  startMinOf,
+} from '../lib/schedule.ts';
+import { sync } from '../lib/sync.ts';
 
-/** Timeline scale: 15 minutes = 24 px, so a 15-minute booking still has a 48 px-ish tap target with its padding. */
-const PX_PER_MIN = 1.6;
+/** Timeline scale: 15 minutes = 30 px, so back-to-back 15-minute bookings never cover each other. */
+const PX_PER_MIN = 2;
+/** Below this height a card is one line (name and time); the status shows as its colour. */
+const ONE_LINE_PX = 46;
 
 export function Home() {
   const today = localDateOf(Date.now());
@@ -37,17 +59,15 @@ export function Home() {
     <main class="screen">
       <header class="hero">
         <div class="hero-row">
+          <div class="hero-title">
+            <h1>{t(view === 'week' ? 'week.title' : date === today ? 'home.title' : 'day.title')}</h1>
+            <LiveClock />
+          </div>
           <SyncPill />
           <QuickPrefs />
           <button type="button" class="icon" onClick={() => go('settings')} aria-label={t('nav.settings')}>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-3.2 1.8-1.4-1.8-3.2-2.2.6a7 7 0 0 0-1.6-.9L15.2 5h-3.6l-.4 2.1a7 7 0 0 0-1.6.9l-2.2-.6-1.8 3.2L7.4 12l-1.8 1.4 1.8 3.2 2.2-.6c.5.4 1 .7 1.6.9l.4 2.1h3.6l.4-2.1c.6-.2 1.1-.5 1.6-.9l2.2.6 1.8-3.2Z" />
-            </svg>
+            <Icon name="settings" size={22} />
           </button>
-        </div>
-        <div class="hero-title">
-          <h1>{t(view === 'week' ? 'week.title' : date === today ? 'home.title' : 'day.title')}</h1>
-          <LiveClock />
         </div>
         <div class="segmented compact hero-seg" role="group" aria-label={t('day.view')}>
           <button type="button" aria-pressed={view === 'day'} onClick={() => setView('day')}>
@@ -125,73 +145,80 @@ function DayView(props: {
   const patients = usePatients(plan?.bookings.map((b) => b.patientId) ?? []);
   const procedures = useProcedures();
   if (!plan || !patients || !procedures) return <p class="muted">{t('common.loading')}</p>;
-  const waiting = plan.bookings.filter((b) => b.status === 'arrived');
   const attention = needsAttention(plan);
   const attentionIds = new Set(attention.map((b) => b.id));
   const isDoctor = session.current.value?.user.role === 'doctor';
 
-  return (
-    <>
-      <section class="day-card">
-        <div class="day-picker">
-          <button
-            type="button"
-            class="icon"
-            aria-label={t('day.previous')}
-            onClick={() => props.setDate(addDays(props.date, -1))}
-          >
-            ‹
-          </button>
-          <span data-date={props.date}>
-            {weekdayName(weekdayOf(props.date), locale.value)} · {formatDate(props.date)}
-          </span>
-          <button
-            type="button"
-            class="icon"
-            aria-label={t('day.next')}
-            onClick={() => props.setDate(addDays(props.date, 1))}
-          >
-            ›
-          </button>
-        </div>
+  const isToday = props.date === props.today;
+  const { booked, arrived, done } = plan.counts;
 
-        <dl
-          class="stats"
-          aria-label={t('day.counts', {
-            booked: plan.counts.booked,
-            arrived: plan.counts.arrived,
-            done: plan.counts.done,
-          })}
-        >
-          <div>
-            <dt>{t('day.booked')}</dt>
-            <dd>{plan.counts.booked}</dd>
+  return (
+    <div class="day-grid">
+      <div class="day-side">
+        <section class="day-card">
+          <div class="day-picker">
+            <button
+              type="button"
+              class="icon"
+              aria-label={t('day.previous')}
+              onClick={() => props.setDate(addDays(props.date, -1))}
+            >
+              <Icon name="back" />
+            </button>
+            <span data-date={props.date}>
+              {weekdayName(weekdayOf(props.date), locale.value)} · {formatShortDate(props.date, props.today)}
+            </span>
+            <button
+              type="button"
+              class="icon"
+              aria-label={t('day.next')}
+              onClick={() => props.setDate(addDays(props.date, 1))}
+            >
+              <Icon name="forward" />
+            </button>
           </div>
-          <div class="stat-arrived">
-            <dt>{t('day.arrived')}</dt>
-            <dd>{plan.counts.arrived}</dd>
-          </div>
-          <div class="stat-done">
-            <dt>{t('day.done')}</dt>
-            <dd>{plan.counts.done}</dd>
-          </div>
-        </dl>
-        {props.date !== props.today ? (
-          <button type="button" class="link today-link" onClick={() => props.setDate(props.today)}>
-            {t('day.backToToday')}
-          </button>
-        ) : null}
-      </section>
-      <div class="day-meta">
-        {waiting.length ? (
-          <div class="waiting" aria-label={t('day.waiting')}>
-            <span class="muted small">{t('day.waiting')}</span>
-            {waiting.map((b) => (
-              <button type="button" class="chip-button" onClick={() => props.onOpen(b.id)}>
-                {patients.get(b.patientId)?.name ?? '…'}
+          {!isToday ? (
+            <button type="button" class="link today-link" onClick={() => props.setDate(props.today)}>
+              {t('day.backToToday')}
+            </button>
+          ) : null}
+          <dl class="stats" aria-label={t('day.counts', { booked, arrived, done })}>
+            <div>
+              <dd>{booked}</dd>
+              <dt>{t('day.booked')}</dt>
+            </div>
+            <div class="stat-arrived">
+              <dd>{arrived}</dd>
+              <dt>{t('day.arrived')}</dt>
+            </div>
+            <div class="stat-done">
+              <dd>{done}</dd>
+              <dt>{t('day.done')}</dt>
+            </div>
+          </dl>
+          {booked ? (
+            <span class="day-progress" aria-hidden="true">
+              <i style={{ width: `${(done / booked) * 100}%` }} />
+              <i class="here" style={{ width: `${(arrived / booked) * 100}%` }} />
+            </span>
+          ) : null}
+        </section>
+
+        {attention.length ? (
+          <section class="attention" aria-label={t('day.attention')}>
+            <h2>{t('day.attention')}</h2>
+            {attention.map((b) => (
+              <button type="button" class="attention-row" onClick={() => props.onOpen(b.id)}>
+                <span class="booking-name">{patients.get(b.patientId)?.name ?? '…'}</span>
+                <span class="small">{formatTime(startMinOf(b))}</span>
+                <StatusChip booking={b} />
               </button>
             ))}
-          </div>
+          </section>
+        ) : null}
+
+        {!plan.day.closed ? (
+          <Desk plan={plan} isToday={isToday} patients={patients} onOpen={props.onOpen} skip={attentionIds} />
         ) : null}
 
         {isDoctor ? (
@@ -206,8 +233,8 @@ function DayView(props: {
             ) : null}
           </div>
         ) : null}
+        {isDoctor ? <BlockList blocks={plan.blocks} date={plan.date} /> : null}
       </div>
-      {isDoctor ? <BlockList blocks={plan.blocks} date={plan.date} /> : null}
       {tool === 'rule' ? (
         <DayRuleSheet
           date={plan.date}
@@ -218,40 +245,120 @@ function DayView(props: {
       ) : null}
       {tool === 'block' ? <BlockSheet date={plan.date} day={plan.day} onClose={() => setTool(null)} /> : null}
 
-      {attention.length ? (
-        <section class="attention" aria-label={t('day.attention')}>
-          <h2>{t('day.attention')}</h2>
-          {attention.map((b) => (
-            <button type="button" class="attention-row" onClick={() => props.onOpen(b.id)}>
-              <span class="booking-name">{patients.get(b.patientId)?.name ?? '…'}</span>
-              <span class="small">{formatTime(startMinOf(b))}</span>
-              <StatusChip booking={b} />
-            </button>
-          ))}
-        </section>
-      ) : null}
+      <div class="day-main">
+        {plan.day.closed ? (
+          <p class="banner warn" data-plan-date={plan.date}>
+            {plan.holiday
+              ? t('day.holiday', { name: locale.value === 'am' ? plan.holiday.nameAm : plan.holiday.nameEn })
+              : t('day.closed')}
+          </p>
+        ) : (
+          <>
+            {plan.bookings.length === 0 ? (
+              <div class="empty-day">
+                <img src="/art/quiet.svg" alt="" width="200" height="125" />
+                <p>{t('day.empty')}</p>
+              </div>
+            ) : null}
+            <Timeline
+              today={props.today}
+              plan={plan}
+              patients={patients}
+              codes={procedures}
+              onSlot={props.onSlot}
+              onOpen={props.onOpen}
+              hidden={attentionIds}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
-      {plan.day.closed ? (
-        <p class="banner warn" data-plan-date={plan.date}>
-          {plan.holiday
-            ? t('day.holiday', { name: locale.value === 'am' ? plan.holiday.nameAm : plan.holiday.nameEn })
-            : t('day.closed')}
-        </p>
-      ) : (
-        <>
-          {plan.bookings.length === 0 ? <p class="empty-day">{t('day.empty')}</p> : null}
-          <Timeline
-            today={props.today}
-            plan={plan}
-            patients={patients}
-            codes={procedures}
-            onSlot={props.onSlot}
-            onOpen={props.onOpen}
-            hidden={attentionIds}
-          />
-        </>
-      )}
-    </>
+/**
+ * At the desk: who is here, who is late, who is next, each with the one thing to do
+ * about them now. "Arrived" and "Done" are a single tap; the name opens the full card. On other days
+ * it lists only patients still marked as arrived, so nobody stays open by mistake.
+ */
+function Desk(props: {
+  plan: DayPlan;
+  patients: Map<string, PatientRow>;
+  onOpen: (id: string) => void;
+  isToday: boolean;
+  /** Already listed under "Needs attention". */
+  skip: ReadonlySet<string>;
+}) {
+  useMinute();
+  const { busy, error, run } = useAction();
+  const role = session.current.value?.user.role ?? 'staff';
+  const now = Date.now();
+  const nowMin = utcToLocal(now).minutes;
+  const rows = deskList(props.plan, nowMin).filter(
+    (b) => !props.skip.has(b.id) && (props.isToday || b.status === 'arrived'),
+  );
+  if (!rows.length) return null;
+  const set = (b: BookingRow, status: 'arrived' | 'done') =>
+    void run(() => sync.write('bookings', 'update', { status }, b.id).then(() => undefined));
+
+  return (
+    <section class="desk" aria-label={t('day.desk')}>
+      <h2>{t('day.desk')}</h2>
+      <ul>
+        {rows.map((b) => {
+          const patient = props.patients.get(b.patientId);
+          const name = patient?.name ?? '…';
+          const here = b.status === 'arrived';
+          const wait = startMinOf(b) - nowMin;
+          const can = cardActions(b, role, now);
+          const status = here ? 'done' : 'arrived';
+          return (
+            <li class={here ? 'is-here' : wait < 0 ? 'is-late' : 'is-next'}>
+              <button type="button" class="desk-who" onClick={() => props.onOpen(b.id)}>
+                <span class="avatar" aria-hidden="true">
+                  {initialOf(patient?.name)}
+                </span>
+                <span>
+                  <strong>{name}</strong>
+                  <span class="small">
+                    {here
+                      ? `${t('status.arrived')} · ${formatTime(startMinOf(b))}`
+                      : wait < 0
+                        ? t('day.late', { n: -wait })
+                        : `${t('day.nextUp')} · ${
+                            wait < 60
+                              ? t('day.inMinutes', { n: wait })
+                              : t('day.inHours', { h: Math.floor(wait / 60), m: wait % 60 })
+                          }`}
+                  </span>
+                </span>
+              </button>
+              {!here && wait < 0 && patient ? (
+                <a
+                  class="button round"
+                  href={`tel:${patient.phoneE164}`}
+                  aria-label={`${t('action.call')} ${formatPhone(patient.phoneE164)}`}
+                >
+                  <Icon name="call" />
+                </a>
+              ) : null}
+              {can.includes(status) ? (
+                <button
+                  type="button"
+                  class={here ? 'primary' : 'secondary'}
+                  disabled={busy}
+                  aria-label={t('day.quick', { action: t(here ? 'action.done' : 'action.arrived'), name })}
+                  onClick={() => set(b, status)}
+                >
+                  {t(here ? 'action.done' : 'action.arrived')}
+                </button>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      {error ? <p class="banner error">{error}</p> : null}
+    </section>
   );
 }
 
@@ -288,6 +395,8 @@ function Timeline(props: {
   const hours: number[] = [];
   for (let m = Math.ceil(openAt / 60) * 60; m <= closeAt; m += 60) hours.push(m);
   const columns = clashColumns(plan.bookings);
+  // Free stretches still ahead (none for past days).
+  const gaps = plan.date < props.today ? [] : freeGaps(plan, isToday ? nowMin : 0);
 
   function slotAt(e: MouseEvent) {
     const top = (e.currentTarget as HTMLElement).getBoundingClientRect().top;
@@ -308,7 +417,7 @@ function Timeline(props: {
       ) : null}
       {isToday && nowMin >= openAt && nowMin <= closeAt ? (
         <div class="now-line" ref={nowLine} style={{ top: `${y(nowMin)}px` }} aria-hidden="true">
-          <span>{formatTime(nowMin)}</span>
+          <span>{formatHourMark(nowMin, undefined).time}</span>
         </div>
       ) : null}
       {hours.map((m, i) => {
@@ -340,21 +449,31 @@ function Timeline(props: {
           </div>
         ) : null;
       })}
+      {gaps.map((g) => (
+        <div
+          class="gap"
+          style={{ top: `${y(g.from)}px`, height: `${(g.to - g.from) * PX_PER_MIN}px` }}
+          aria-hidden="true"
+        >
+          <span>+ {t('day.freeFor', { time: formatLength(g.to - g.from) })}</span>
+        </div>
+      ))}
       {plan.bookings.map((b) => {
         const start = startMinOf(b);
         if (props.hidden.has(b.id) && (start < openAt || start + b.durationMin > closeAt)) return null;
         const patient = props.patients.get(b.patientId);
         const procedure = b.procedureId ? props.codes.get(b.procedureId) : undefined;
         const col = columns.get(b.id) ?? 0;
+        const height = b.durationMin * PX_PER_MIN;
+        const now = isToday && start <= nowMin && nowMin < start + b.durationMin;
         return (
           <button
             type="button"
-            class={`booking status-${b.status}${(b as { provisional?: boolean }).provisional ? ' provisional' : ''}${b.durationMin * PX_PER_MIN < 64 ? ' short' : ''}`}
+            class={`booking status-${b.status}${(b as { provisional?: boolean }).provisional ? ' provisional' : ''}${height < ONE_LINE_PX ? ' one-line' : ''}${now ? ' is-now' : ''}${col ? ' second' : ''}`}
             style={{
               top: `${y(start)}px`,
-              height: `${Math.max(b.durationMin * PX_PER_MIN, 40)}px`,
+              height: `${height - 2}px`,
               left: col ? '55%' : undefined,
-              ...(procedure ? { borderLeftColor: procedure.color } : {}),
             }}
             onClick={(e) => {
               e.stopPropagation();
@@ -365,11 +484,15 @@ function Timeline(props: {
               {initialOf(patient?.name)}
             </span>
             <span class="booking-name">{patient?.name ?? '…'}</span>
-            <StatusChip booking={b} />
             <span class="small booking-when">
-              {formatTime(start)}
-              {procedure ? ` · ${procedure.code}` : ''}
+              {height < ONE_LINE_PX ? formatHourMark(start, undefined).time : formatTime(start)}
+              {procedure ? (
+                <span class="code" style={{ background: procedure.color }}>
+                  {procedure.code}
+                </span>
+              ) : null}
             </span>
+            <StatusChip booking={b} />
           </button>
         );
       })}
@@ -414,7 +537,7 @@ function WeekView(props: { date: string; onDay: (date: string) => void }) {
             aria-label={t('week.previous')}
             onClick={() => props.onDay(addDays(monday, -7))}
           >
-            ‹
+            <Icon name="back" />
           </button>
           <span>{formatDateRange(monday, addDays(monday, 5))}</span>
           <button
@@ -423,7 +546,7 @@ function WeekView(props: { date: string; onDay: (date: string) => void }) {
             aria-label={t('week.next')}
             onClick={() => props.onDay(addDays(monday, 7))}
           >
-            ›
+            <Icon name="forward" />
           </button>
         </div>
       </section>

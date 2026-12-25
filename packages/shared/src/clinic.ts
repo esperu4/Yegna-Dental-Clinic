@@ -10,7 +10,7 @@ export const CLINIC_DETAILS_CONFIRMED = true;
 
 type Text = { am: string; en: string };
 
-/** The website animates each service by its `id` (apps/web ServiceExplorer). */
+/** The website draws each service by its `id` (apps/web/src/story). */
 export type ServiceId =
   | 'checkup'
   | 'cleaning'

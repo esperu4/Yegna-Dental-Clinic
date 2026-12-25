@@ -122,7 +122,7 @@ async function runPatientJobs(ctx: PatientJobContext) {
 }
 
 /**
- * Sends sign-in alerts right away (after an enrolment, an invite redeemed or a lockout), instead of
+ * Sends sign-in alerts right away (a code used, the paper code used, a lockout), instead of
  * waiting for the hourly run. Without the team bot it does nothing; failures only log.
  */
 export async function alertSecurityNow(env: Env, now = Date.now(), notifier?: Notifier): Promise<void> {

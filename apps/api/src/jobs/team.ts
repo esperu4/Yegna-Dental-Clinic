@@ -7,9 +7,10 @@ import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, or } from 'drizz
 import {
   auditLog,
   bookings,
-  devices,
+  authAttempts,
   importRows,
   imports,
+  joins,
   notificationLog,
   patientRequests,
   patients,
@@ -29,6 +30,7 @@ import {
 } from '@yegna/shared';
 import { type LocalDateTime, addDays, localToUtc, parseIsoDate, toEthiopian, utcToLocal } from '@yegna/time';
 import type { Db } from '../lib/db.ts';
+import { DOOR_PREFIX } from '../lib/joining.ts';
 import type { QueryMeter } from '../lib/queryMeter.ts';
 import { deliverOnce, markSent, sentKeys } from '../notify/deliver.ts';
 import {
@@ -39,12 +41,14 @@ import {
   callListMessage,
   clashAlert,
   lockoutAlert,
-  newPhoneAlert,
+  joinAskAlert,
+  paperCodeAlert,
+  strangerAlert,
   movableHolidayReminder,
   tomorrowSummary,
   unapprovedAlert,
 } from '../notify/messages.ts';
-import type { Notifier } from '../notify/notifier.ts';
+import type { Notifier, OutgoingMessage } from '../notify/notifier.ts';
 import { isClinicOpen } from '../sync/bookings.ts';
 
 export interface JobContext {
@@ -334,6 +338,9 @@ export type OnceADayKind = (typeof ONCE_A_DAY_KINDS)[number];
 /** Imports are erased this long after they were reviewed or failed (privacy review M3). */
 export const IMPORT_RETENTION_MS = 30 * 86_400_000;
 
+/** Counters of wrong codes and PINs are forgotten after this long without a try. */
+const ATTEMPTS_KEPT_MS = 7 * 86_400_000;
+
 export async function housekeeping(ctx: JobContext) {
   if (!hasBudget(ctx)) return;
   const expired = and(
@@ -356,6 +363,9 @@ export async function housekeeping(ctx: JobContext) {
         ),
       ),
     ctx.db.delete(telegramLinkCodes).where(lt(telegramLinkCodes.expiresAt, ctx.now)),
+    ctx.db.delete(joins).where(lt(joins.expiresAt, ctx.now)),
+    // Counters nobody has touched for a week: strangers' phones and networks (hashes only).
+    ctx.db.delete(authAttempts).where(lt(authAttempts.updatedAt, ctx.now - ATTEMPTS_KEPT_MS)),
   ]);
 }
 
@@ -382,54 +392,72 @@ export async function bookingLinesBetween(db: Db, from: number, to: number): Pro
 /** How far back security alerts look: covers a missed hourly run or two. */
 export const SECURITY_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 
+/** A question about a phone that is waiting is stale after this: the Doctor sees it in the app. */
+const JOIN_ASK_FRESH_MS = 10 * 60_000;
+
+/** Lockouts of people outside are told at most once in this long, however many there are. */
+const STRANGER_BUCKET_MS = 60 * 60_000;
+/** The most important first: a flood of wrong codes must never hide a used paper code. */
+const SECURITY_ORDER = ['recover', 'join_ask', 'codes_cancelled', 'lockout'];
+
 /**
- * Sign-in events for the Doctor (privacy review 2026-12-10, ADR 0005 amendment): a phone signed
- * in to an account (`enrol`, or `join` from an invite link) and lockouts after wrong PINs. Runs
- * hourly and right after each such event (alertSecurityNow), once per event per Doctor
- * (`deliverOnce`). Lockouts at the same moment (a name and a network) are one alert.
+ * What the Doctor should know about the door (ADR 0014): the paper code used, a right code waiting
+ * for a yes, wrong codes from outside, wrong PINs inside. The app shows the same; Telegram is extra.
+ * Runs hourly and right after each such event (alertSecurityNow), once per event per Doctor
+ * (`deliverOnce`). A stranger can cause many events, so wrong codes are one message an hour and
+ * messages already sent cost one query together: the hour's other jobs keep their budget.
  */
 export async function securityAlerts(ctx: JobContext, team: Recipient[]): Promise<void> {
   const doctors = team.filter((r) => r.role === 'doctor');
-  if (!doctors.length) return;
+  if (!doctors.length || !hasBudget(ctx)) return;
   const rows = await ctx.db
     .select({
+      id: auditLog.id,
       action: auditLog.action,
       at: auditLog.at,
-      deviceId: auditLog.deviceId,
+      key: auditLog.entityId,
       name: users.name,
-      device: devices.label,
     })
     .from(auditLog)
-    .leftJoin(users, eq(users.id, auditLog.userId))
-    .leftJoin(devices, eq(devices.id, auditLog.deviceId))
-    .where(
-      and(
-        gte(auditLog.at, ctx.now - SECURITY_LOOKBACK_MS),
-        inArray(auditLog.action, ['enrol', 'join', 'lockout']),
-      ),
-    )
+    // `join_ask` rows name the person by id; the phone itself is nobody yet.
+    .leftJoin(users, eq(users.id, auditLog.entityId))
+    .where(and(gte(auditLog.at, ctx.now - SECURITY_LOOKBACK_MS), inArray(auditLog.action, SECURITY_ORDER)))
     .orderBy(asc(auditLog.at))
-    .limit(30)
     .all();
-  const seenLockouts = new Set<number>();
+  rows.sort((a, b) => SECURITY_ORDER.indexOf(a.action) - SECURITY_ORDER.indexOf(b.action) || a.at - b.at);
+
+  const alerts = new Map<string, (r: Recipient) => OutgoingMessage>();
   for (const row of rows) {
     const local = utcToLocal(row.at);
     const event = { date: local.date, minutes: local.minutes };
-    const isLockout = row.action === 'lockout';
-    if (isLockout && seenLockouts.has(row.at)) continue;
-    if (isLockout) seenLockouts.add(row.at);
-    if (!isLockout && (!row.deviceId || !row.name)) continue;
-    const key = isLockout ? `lockout:${row.at}` : `device:${row.deviceId}`;
-    for (const r of doctors) {
+    const add = (key: string, message: (r: Recipient) => OutgoingMessage) => {
+      if (!alerts.has(key)) alerts.set(key, message);
+    };
+    if (row.action === 'recover') {
+      add(`recover:${row.id}`, (r) => paperCodeAlert(r, event, ctx.pwaUrl));
+    } else if (row.action === 'join_ask') {
+      const name = row.name;
+      if (name && row.at >= ctx.now - JOIN_ASK_FRESH_MS)
+        add(`ask:${row.id}`, (r) => joinAskAlert(r, { ...event, name }, ctx.pwaUrl));
+    } else if (row.action === 'codes_cancelled' || row.key.startsWith(DOOR_PREFIX)) {
+      const kind = row.action === 'codes_cancelled' ? 'cancelled' : 'phone';
+      add(`${kind}:${Math.floor(row.at / STRANGER_BUCKET_MS)}`, (r) => strangerAlert(r, event, kind));
+    } else {
+      add(`pin:${row.at}`, (r) => lockoutAlert(r, event, ctx.pwaUrl));
+    }
+  }
+  if (alerts.size === 0) return;
+  for (const r of doctors) {
+    if (!hasBudget(ctx)) return;
+    const sent = await sentKeys(ctx.db, 'security', r.chatId, [...alerts.keys()]);
+    for (const [key, message] of alerts) {
+      if (sent.has(key)) continue;
       if (!hasBudget(ctx)) return;
       await deliverOnce(
         ctx.db,
         ctx.notifier,
         { kind: 'security', key, chatId: r.chatId },
-        () =>
-          isLockout
-            ? lockoutAlert(r, event, ctx.pwaUrl)
-            : newPhoneAlert(r, { ...event, name: row.name!, device: row.device ?? '' }, ctx.pwaUrl),
+        () => message(r),
         ctx.now,
       );
     }

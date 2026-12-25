@@ -34,12 +34,11 @@ for (const page of pages) {
     ),
   );
   // Fonts a stylesheet loads count too (woff2 is already compressed: its own size). A browser
-  // fetches a font only for characters on the page (unicode-range): Ethiopic faces on Amharic
-  // pages, the Latin display face on English ones, the Latin text face everywhere (digits).
-  // The "አማርኛ" link on English pages is set in the system font for that reason (site.css).
+  // fetches a font only for characters on the page (unicode-range): The full Ethiopic
+  // face on Amharic pages, the few letters of the address on English ones, Latin faces everywhere.
   const lang = /<html lang="(\w+)"/.exec(html)?.[1];
   const needed = (font) =>
-    /ethiopic/.test(font) ? lang === 'am' : /display/.test(font) ? lang === 'en' : true;
+    /ethiopic/.test(font) ? lang === 'am' : /address/.test(font) ? lang === 'en' : true;
   for (const css of [...assets].filter((a) => a.endsWith('.css'))) {
     for (const m of readFileSync(join(DIST, css), 'utf8').matchAll(/url\((\/fonts\/[^)]+\.woff2)\)/g))
       if (needed(m[1])) assets.add(m[1]);
@@ -49,9 +48,9 @@ for (const page of pages) {
     total += asset.endsWith('.woff2') ? statSync(join(DIST, asset)).size : gz(join(DIST, asset));
   }
 
-  // The island: inline module scripts plus the script files the page loads (JSON-LD is data).
+  // The island: inline module scripts plus the script files the page loads (JSON is data).
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].filter(
-    (m) => !/type="application\/ld\+json"/.test(m[1]),
+    (m) => !/type="application\/(ld\+)?json"/.test(m[1]),
   );
   const js =
     inline.reduce((sum, m) => sum + gzipSync(m[2]).byteLength, 0) +

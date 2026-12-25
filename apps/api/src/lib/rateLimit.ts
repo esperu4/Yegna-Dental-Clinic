@@ -16,15 +16,16 @@ export const LOCKOUT_BASE_MS = 5 * 60_000;
 const MAX_DOUBLINGS = 4;
 
 export const LIMITS = {
-  /** Per user name (PRD: five wrong PINs ⇒ lockout). */
-  name: 5,
+  /** A signed-in person's own PIN, by user id (five wrong PINs ⇒ lockout). */
+  pin: 5,
   /**
-   * Per client network (IPv4 /24, IPv6 /64), across names: stops one PIN being tried against many
-   * names. There is deliberately no clinic-wide lock: anyone could hold it shut for everyone.
+   * Wrong codes from outside, per phone and per client network (IPv4 /24, IPv6 /64). There is
+   * deliberately no clinic-wide lock: anyone could hold it shut for everyone.
    */
-  ip: 10,
-  /** The one-time setup code. */
+  join: 5,
+  /** The one-time setup code, and one network trying it. */
   setup: 5,
+  ip: 10,
 } as const;
 
 export interface AttemptKey {
@@ -33,7 +34,16 @@ export interface AttemptKey {
 }
 
 export type AttemptResult =
-  { ok: true; lockedNow: string[]; ticket: string } | { ok: false; retryAfterMs: number };
+  | {
+      ok: true;
+      ticket: string;
+      /** Keys this attempt just locked, and for how long. */
+      lockedNow: string[];
+      lockedForMs: number;
+      /** Tries left before one of the keys locks. */
+      left: number;
+    }
+  | { ok: false; retryAfterMs: number };
 
 function takeStatement(db: Db, { key, max }: AttemptKey, now: number, ticket: string) {
   return db.get<{ locked_until: number | null; last_ticket: string | null; failures: number }>(sql`
@@ -81,7 +91,13 @@ export async function takeAttempt(db: Db, keys: AttemptKey[], now: number): Prom
     return { ok: false, retryAfterMs: Math.max(...blocked.map((r) => (r.locked_until ?? now) - now), 1) };
   }
   const lockedNow = keys.filter((_, i) => (rows[i]!.locked_until ?? 0) > now).map((k) => k.key);
-  return { ok: true, lockedNow, ticket };
+  return {
+    ok: true,
+    ticket,
+    lockedNow,
+    lockedForMs: Math.max(0, ...rows.map((r) => (r.locked_until ?? 0) - now)),
+    left: lockedNow.length ? 0 : Math.min(...keys.map((k, i) => k.max - rows[i]!.failures)),
+  };
 }
 
 /**

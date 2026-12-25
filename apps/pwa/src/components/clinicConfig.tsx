@@ -34,6 +34,7 @@ import {
   weeklyHoursOf,
   withWeekday,
 } from '../lib/weeklyHours.ts';
+import { Icon } from './icons.tsx';
 import { Field, useAction } from './ui.tsx';
 
 export function PreferencesPicker() {
@@ -96,6 +97,8 @@ export function HoursEditor() {
   const settings = useLive(async () => (await db.settings.get('settings')) ?? null, []);
   const [week, setWeek] = useState<WeeklyDefaults | null>(null);
   const [saved, setSaved] = useState(false);
+  /** The day whose times are being changed; the others show one line each. */
+  const [editing, setEditing] = useState<number | null>(null);
   const { busy, error, setError, run } = useAction();
 
   // Start from the synced hours once they load (or the PRD defaults).
@@ -108,6 +111,15 @@ export function HoursEditor() {
     setSaved(false);
     setWeek(withWeekday(week, weekday, hours));
   };
+
+  /** Most days are alike: set one, then use it for every day that is open. */
+  function copyToAll(hours: WeekdayHours) {
+    setSaved(false);
+    setWeek((w) =>
+      CLINIC_WEEK.reduce((next, d) => (next[d] ? withWeekday(next, d, { ...hours }) : next), w!),
+    );
+    setEditing(null);
+  }
 
   function save() {
     const problem = CLINIC_WEEK.map((d) => weekdayProblem(week![d] ?? null)).find((p) => p !== null);
@@ -124,9 +136,9 @@ export function HoursEditor() {
         const hours = week[weekday] ?? null;
         const problem = weekdayProblem(hours);
         return (
-          <fieldset class="card stack">
+          <fieldset class="card stack hours-day">
             <legend>{weekdayName(weekday, locale.value)}</legend>
-            <div class="segmented" role="group" aria-label={weekdayName(weekday, locale.value)}>
+            <div class="segmented compact" role="group" aria-label={weekdayName(weekday, locale.value)}>
               <button
                 type="button"
                 aria-pressed={hours !== null}
@@ -138,7 +150,26 @@ export function HoursEditor() {
                 {t('hours.closed')}
               </button>
             </div>
-            {hours ? (
+            {hours && editing !== weekday ? (
+              <button type="button" class="hours-line" onClick={() => setEditing(weekday)}>
+                <span>
+                  <strong>
+                    {formatTime(hours.openAt)} – {formatTime(hours.closeAt)}
+                  </strong>
+                  <span class="muted small">
+                    {hours.lunchStart !== null && hours.lunchEnd !== null
+                      ? t('hours.lunchShort', {
+                          from: formatTime(hours.lunchStart),
+                          to: formatTime(hours.lunchEnd),
+                        })
+                      : t('hours.noLunch')}
+                  </span>
+                </span>
+                <span class="vh">{t('hours.edit', { day: weekdayName(weekday, locale.value) })}</span>
+                <Icon name="edit" />
+              </button>
+            ) : null}
+            {hours && editing === weekday ? (
               <>
                 <div class="pair">
                   <TimeSelect
@@ -181,9 +212,17 @@ export function HoursEditor() {
                     />
                   </div>
                 ) : null}
-                {problem ? <p class="error">{t(problem)}</p> : null}
+                <button
+                  type="button"
+                  class="link"
+                  disabled={problem !== null}
+                  onClick={() => copyToAll(hours)}
+                >
+                  {t('hours.copyAll')}
+                </button>
               </>
             ) : null}
+            {problem ? <p class="error">{t(problem)}</p> : null}
           </fieldset>
         );
       })}

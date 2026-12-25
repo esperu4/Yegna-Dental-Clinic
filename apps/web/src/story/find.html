@@ -1,0 +1,214 @@
+<section
+  id="find"
+  style="
+    position: relative;
+    background: #0e5c3b;
+    color: #ffffff;
+    padding: clamp(44px, 6vw, 80px) clamp(20px, 5vw, 64px) clamp(32px, 4vw, 52px);
+  "
+>
+  <div
+    style="
+      display: flex;
+      flex-direction: column;
+      margin: calc(-1 * clamp(44px, 6vw, 80px)) calc(-1 * var(--side)) 0;
+    "
+  >
+    <div style="display: contents">
+      <h2
+        class="find-title"
+        style="
+          margin: 0;
+          padding: clamp(24px, 3vw, 40px) var(--side) 12px;
+          background: #a9dbc0;
+          color: #0f2219;
+          text-align: center;
+        "
+      >
+        [[findTitle]]
+      </h2>
+      <div style="order: 2; padding: 24px var(--side) 0; text-align: center">
+        <p class="way">[[wayText]]</p>
+        <a class="go" href="[[mapUrl]]">
+          <svg class="ico" viewBox="0 0 600 100" aria-hidden="true">
+            <path d="M20 88 L26 24 L32 12 L38 24 L44 88Z" fill="#dcefe3"></path>
+            <path
+              class="dash"
+              d="M62 88 H528"
+              fill="none"
+              stroke="#5fc48f"
+              stroke-width="7"
+              stroke-linecap="round"
+              stroke-dasharray="0.1 21.9"
+            ></path>
+            <g transform="translate(424 0)">
+              <g class="go-bus">
+                <rect x="0" y="30" width="92" height="46" rx="11" fill="#ffffff"></rect>
+                <path d="M0 54 H92 V66 a10 10 0 0 1 -10 10 H10 a10 10 0 0 1 -10 -10Z" fill="#2b6fb3"></path>
+                <path
+                  d="M9 37 h18 v13 h-18z M32 37 h18 v13 h-18z M55 37 h18 v13 h-18z M78 37 h6 l5 13 h-11z"
+                  fill="#24433a"
+                ></path>
+                <circle cx="22" cy="77" r="9" fill="#0f2219" stroke="#c9dfd1" stroke-width="4"></circle>
+                <circle cx="70" cy="77" r="9" fill="#0f2219" stroke="#c9dfd1" stroke-width="4"></circle>
+              </g>
+            </g>
+            <g class="pulse">
+              <path
+                d="M560 90 C544 68 532 58 532 40 a28 28 0 0 1 56 0 C588 58 576 68 560 90Z"
+                fill="#ffffff"
+              ></path>
+              <path
+                transform="translate(560 38) scale(.72)"
+                d="M0 -14c-8-7-23-4-22 10c1 9 5 12 7 22c1 6 7 6 8 0c1-6 3-8 7-8c4 0 6 2 7 8c1 6 7 6 8 0c2-10 6-13 7-22c1-14-14-17-22-10z"
+                fill="#0e5c3b"
+              ></path>
+            </g>
+          </svg>
+          <span class="go-pill">[[directions]]</span>
+        </a>
+      </div>
+    </div>
+    <div id="street" style="order: 1; min-width: 0; padding-bottom: 16px; background: #a9dbc0">
+      <canvas
+        id="city"
+        style="aspect-ratio: auto; height: clamp(340px, 50vw, 640px)"
+        role="img"
+        aria-label="[[cityLabel]]"
+      ></canvas>
+      <p style="margin: 0; padding: 0 var(--side); text-align: center; font-size: 16px; color: #0f2219">
+        [[cityNote]]
+      </p>
+    </div>
+  </div>
+</section>
+<section class="band" aria-label="[[detailsLabel]]">
+  <div
+    style="
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 40px 56px;
+    "
+  >
+    <div>
+      <h3 class="find-h">[[driver]]</h3>
+      <p lang="am" style="margin: 10px 0 16px; font: 700 clamp(22px, 2.2vw, 28px)/1.5 var(--ethiopic)">
+        [[driverText]]
+      </p>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button
+          type="button"
+          class="btn"
+          data-do="{{ big }}"
+          style="
+            background-color: #0e5c3b;
+            color: #ffffff;
+            font-size: 18px;
+            border: 0;
+            padding: 13px 22px;
+            border-radius: 99px;
+          "
+        >
+          [[large]]</button
+        ><button
+          type="button"
+          class="btn"
+          data-do="{{ copy }}"
+          style="
+            background-color: #dcefe3;
+            color: #0f2219;
+            font-size: 18px;
+            border: 0;
+            padding: 13px 22px;
+            border-radius: 99px;
+          "
+        >
+          {{ copyLabel }}
+        </button>
+      </div>
+    </div>
+    <div>
+      <div style="display: flex; align-items: center; gap: 10px; font: 600 22px/1.2 var(--display)">
+        <span
+          aria-hidden="true"
+          style="flex: none; width: 14px; height: 14px; border-radius: 50%; background: {{ open.dot }}"
+        ></span
+        >{{ open.t }}
+      </div>
+      <p style="margin: 10px 0 0; font: 600 clamp(30px, 3vw, 40px)/1.15 var(--display)">[[hours]]</p>
+      <p style="margin: 8px 0 0">[[hoursText]]<br />[[hoursClosed]]</p>
+    </div>
+    <div>
+      <h3 class="find-h">[[callUs]]</h3>
+      <p style="margin: 6px 0 12px">[[callText]]</p>
+      <a
+        href="tel:[[tel1]]"
+        style="
+          display: block;
+          font: 600 clamp(24px, 2.4vw, 30px)/1.5 var(--display);
+          text-decoration: none;
+          padding: 4px 0;
+        "
+        >[[phone1]]</a
+      ><a
+        href="tel:[[tel2]]"
+        style="
+          display: block;
+          font: 600 clamp(24px, 2.4vw, 30px)/1.5 var(--display);
+          text-decoration: none;
+          padding: 4px 0;
+        "
+        >[[phone2]]</a
+      >
+    </div>
+  </div>
+  <div
+    data-if="{{ large }}"
+    role="dialog"
+    aria-modal="true"
+    aria-label="[[driverDialog]]"
+    style="
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      background: #ffffff;
+      color: #0f2219;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 34px;
+      padding: clamp(24px, 6vw, 90px);
+    "
+  >
+    <p lang="am" style="margin: 0; font: 700 clamp(38px, 7vw, 92px)/1.4 var(--ethiopic)">[[driverText]]</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px">
+      <button
+        type="button"
+        class="btn"
+        data-do="{{ small }}"
+        style="
+          background-color: #0e5c3b;
+          color: #ffffff;
+          font-size: 22px;
+          border: 0;
+          padding: 16px 30px;
+          border-radius: 99px;
+        "
+      >
+        [[close]]</button
+      ><a
+        href="tel:[[tel1]]"
+        class="btn"
+        style="
+          background-color: #dcefe3;
+          color: #0f2219;
+          font-size: 22px;
+          text-decoration: none;
+          padding: 16px 30px;
+          border-radius: 99px;
+        "
+        >[[callClinic]]</a
+      >
+    </div>
+  </div>
+</section>

@@ -17,7 +17,9 @@ declare const self: ServiceWorkerGlobalScope;
 declare const __PRECACHE_FILES__: string[];
 declare const __SW_VERSION__: string;
 
-const CACHE_PREFIX = 'yegna-shell-';
+const CACHE_PREFIX = 'yegna-app-';
+/** Caches of copies from before joining with a code (ADR 0014). */
+const OLD_CACHE_PREFIX = 'yegna-shell-';
 
 /**
  * A response the browser will accept for a navigation. A host may answer `/index.html` with a
@@ -49,10 +51,27 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
+      let old = false;
       for (const name of await caches.keys()) {
-        if (name.startsWith(CACHE_PREFIX) && name !== CACHE) await caches.delete(name);
+        if (name.startsWith(OLD_CACHE_PREFIX)) old = true;
+        else if (!name.startsWith(CACHE_PREFIX) || name === CACHE) continue;
+        await caches.delete(name);
       }
       await self.clients.claim();
+      // An old signed-out copy asks for addresses the server no longer has: it is replaced at once.
+      // One that is signed in keeps working, and reloads when it is next off screen.
+      const signedIn = await Promise.race([
+        db.getMeta('session'),
+        // Never keep the page waiting for a stuck store: then it is replaced when next off screen.
+        new Promise((done) => setTimeout(() => done('unknown'), 2_000)),
+      ]);
+      if (old && !signedIn) {
+        // Never awaited here: the page's request waits for this activation to end, so waiting for the
+        // page would leave both hanging on a white screen.
+        for (const w of await self.clients.matchAll({ type: 'window' }))
+          // Its link stays (a setup or join code); the query makes it a real load, not a jump.
+          void w.navigate(`/?new${new URL(w.url).hash}`).catch(() => null);
+      }
     })(),
   );
 });
@@ -85,7 +104,7 @@ self.addEventListener('fetch', (event) => {
  * app or the periodic sync instead.
  */
 async function runSync({ outboxOnly }: { outboxOnly: boolean }): Promise<void> {
-  // Re-read the stored session every time: the page may have signed out or re-enrolled since.
+  // Re-read the stored session every time: the page may have signed out, or someone may have come in, since.
   // Not counted as use, so a background sync never keeps the 24 h lock away.
   await session.init({ use: false });
   if (!session.current.value) return;

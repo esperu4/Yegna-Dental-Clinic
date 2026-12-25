@@ -17,9 +17,9 @@ describe('GET /health', () => {
     expect(res.json).toEqual({ ok: true, env: 'local' });
   });
 
-  it('returns JSON 404 for unknown routes, even without a token', async () => {
+  it('tells a phone asking for an unknown address to update, even without a token', async () => {
     const res = await call('GET', '/nope');
     expect(res.status).toBe(404);
-    expect(res.json).toEqual({ error: 'not_found' });
+    expect(res.json).toEqual({ error: 'update_required' });
   });
 });

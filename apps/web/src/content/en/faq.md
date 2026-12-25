@@ -27,7 +27,7 @@ faqs:
     a: 'We work gently and explain each step as we go. For treatments that could be uncomfortable, the area is numbed first. Tell us at any time if something feels wrong.'
   - group: treatment
     q: 'Which treatments do you offer?'
-    a: "Check-ups, cleaning, fillings, extractions, root canal treatment, crowns and bridges, braces, whitening, implants, dentures, children's dentistry and gum care. See the Services page for each one."
+    a: "Check-ups, cleaning, fillings, extractions, root canal treatment, crowns and bridges, braces, whitening, implants, dentures, children's dentistry and gum care are the most common. We do many more, so call us if yours is not here. The Treatments page explains the common ones."
   - group: treatment
     q: 'I have a toothache or a broken tooth. What should I do?'
     a: 'Call us the same day and tell us what happened and since when. If a piece of tooth broke off, keep it and bring it with you.'
@@ -42,7 +42,7 @@ faqs:
     a: 'Monday to Saturday, from 3:00 to 12:00 on the Ethiopian clock (9:00 to 18:00). We are closed on Sundays and public holidays.'
   - group: visit
     q: 'Where are you?'
-    a: "In front of Etege Menen Boarding School, in the Dashen Bank compound, near 6 Kilo in Addis Ababa. The Contact page has directions that open in your phone's maps."
+    a: "In front of Etege Menen Boarding School, in the Dashen Bank compound, near 6 Kilo in Addis Ababa. The Find us page has directions that open in your phone's maps."
   - group: visit
     q: 'Which languages do you speak?'
     a: 'Amharic and English.'

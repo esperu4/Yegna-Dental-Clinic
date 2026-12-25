@@ -29,7 +29,14 @@
 import 'fake-indexeddb/auto';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CALL_OUTCOMES, CLASH_STATUSES, type OpResult, type SyncOp, uuidv7 } from '@yegna/shared/client';
+import {
+  CALL_OUTCOMES,
+  CLASH_STATUSES,
+  type JoinCode,
+  type OpResult,
+  type SyncOp,
+  uuidv7,
+} from '@yegna/shared/client';
 import { addDays, localDateOf, localToUtc, weekdayOf } from '@yegna/time';
 import { YegnaDb } from '../../src/lib/db.ts';
 import { type Session, createSession } from '../../src/lib/session.ts';
@@ -170,23 +177,18 @@ async function createWorld(n: number): Promise<World> {
     }),
   );
   for (const [name, pin] of [
-    ['Hana', '473190'],
-    ['ሔዋን', '615204'],
+    ['Hana', '4731'],
+    ['ሔዋን', '6152'],
   ] as const) {
-    const res = await app.request(
-      '/admin/users',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${doctor.session.current.value!.token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ id: uuidv7(), name, pin }),
-      },
-      env,
-    );
-    expect(res.status).toBe(201);
-    await addDevice(name, 'staff', (s) => s.enrol({ name, pin, deviceLabel: `${name} phone` }));
+    const id = uuidv7();
+    const asDoctor = doctor.session.authed;
+    await asDoctor('/admin/users', { body: { id, name } });
+    const code = await asDoctor<JoinCode>(`/admin/users/${id}/code`, { method: 'POST' });
+    await addDevice(name, 'staff', async (s) => {
+      await s.useCode(code.code, 'Android');
+      await asDoctor(`/admin/joins/${code.id}/answer`, { body: { yes: true } });
+      await s.finishJoin(pin);
+    });
   }
   // First fill, so later runs only pull changes.
   await Promise.all(world.devices.map((d) => d.sync.syncNow()));

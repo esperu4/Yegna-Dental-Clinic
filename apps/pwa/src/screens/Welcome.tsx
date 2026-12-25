@@ -1,304 +1,560 @@
 /**
- * First screen on a phone that is not signed in (owner's redesign, 2026-12-10: no codes to type,
- * no PINs handed over):
- * - by default: tap your name, then type your PIN (names from GET /names; typing is the fallback
- *   when offline or when your name is not listed);
- * - `#/setup/<code>`, the Doctor's setup link: name and a 6-digit PIN, nothing else;
- * - `#/join/<token>`, an invite from the Doctor: "Welcome, Hana" and choose a PIN.
- * A link's secret is taken out of the address bar at once, so it is not kept in the history.
- * The phone's name in Settings → Phones is made up from the person and the device.
+ * A phone that is not signed in (ADR 0014). It shows a stranger nothing: no names, only a question.
+ * - by default "Do you have a code?": 6 numbers from the Doctor, then wait for the Doctor's yes, then
+ *   a PIN. `#/join/<6 numbers>` (the QR code) fills them in and sends them;
+ * - `#/setup/<code>`, the Doctor's one-time setup link: name, PIN, fingerprint, paper code;
+ * - "I am the Doctor, I have a paper code": the way back in on a new phone.
+ * What follows `#/` is taken out of the address bar at once, so it is not kept in the history.
  */
-import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { DOCTOR_PIN_LENGTH, type JoinInfo, isTrivialPin } from '@yegna/shared/client';
-import { Field, LanguageSwitch, PinField, pinProblem, useAction } from '../components/ui.tsx';
-import { calendarPref, locale, t } from '../i18n/index.ts';
+import {
+  CREW_PIN_LENGTH,
+  DOCTOR_PIN_LENGTH,
+  type DeviceKind,
+  JOIN_CODE_PATTERN,
+  RECOVERY_CODE_LENGTH,
+  formatRecoveryCode,
+  normalizeRecoveryCode,
+} from '@yegna/shared/client';
+import { ChoosePin, CodeBoxes, Dots, Status, Step } from '../components/door.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Field, LanguageSwitch, errorText, useAction } from '../components/ui.tsx';
+import { calendarPref, locale, localePicked, t } from '../i18n/index.ts';
 import { ApiError, api } from '../lib/api.ts';
 import { initialOf } from '../lib/format.ts';
-import { go, route, routeParam } from '../lib/router.ts';
+import { preferences } from '../lib/preferences.ts';
+import { route, routeParam } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
 
-/** "Hana · Android": how this phone shows in the Doctor's list of phones. */
-export function deviceLabelFor(
-  name: string,
+/** What kind of phone this is, as the Doctor's question names it. */
+export function deviceKind(
   userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent,
-) {
-  const kind = /iPhone/.test(userAgent)
-    ? 'iPhone'
-    : /iPad/.test(userAgent)
-      ? 'iPad'
-      : /Android/.test(userAgent)
-        ? 'Android'
-        : /Windows/.test(userAgent)
-          ? 'Windows'
-          : /Mac/.test(userAgent)
-            ? 'Mac'
-            : 'Phone';
-  return `${name.trim()} · ${kind}`.slice(0, 60);
+): DeviceKind {
+  if (/iPhone/.test(userAgent)) return 'iPhone';
+  if (/iPad/.test(userAgent)) return 'iPad';
+  if (/Android/.test(userAgent)) return 'Android';
+  if (/Windows/.test(userAgent)) return 'Windows';
+  if (/Mac/.test(userAgent)) return 'Mac';
+  return 'Phone';
+}
+
+/** The account's own language comes with it; one chosen on these screens a moment ago wins. */
+function keepPickedLanguage(): void {
+  const picked = localePicked.value;
+  if (picked && picked !== locale.value) void preferences.set({ locale: picked });
 }
 
 type Link = { kind: 'setup' | 'join'; secret: string } | null;
 
-/** A setup or invite link this page was opened with, read once. */
+/** The setup link or QR code this page was opened with, read once. */
 function takeLink(): Link {
   const kind = route.value;
   const secret = routeParam.value;
-  if ((kind === 'setup' || kind === 'join') && secret) return { kind, secret };
+  if (kind === 'setup' && secret) return { kind, secret };
+  if (kind === 'join' && secret && JOIN_CODE_PATTERN.test(secret)) return { kind, secret };
   return null;
-}
-
-function ToothMark() {
-  return (
-    <div class="welcome-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.4">
-        <path d="M10 4c-4 0-6 3-6 7 0 5 2 7 3 11 1 4 2 6 3.5 6s2-3 2.5-6c.4-2 1.2-3 3-3s2.6 1 3 3c.5 3 1 6 2.5 6s2.5-2 3.5-6c1-4 3-6 3-11 0-4-2-7-6-7-2.5 0-3.6 1.2-6 1.2S12.5 4 10 4Z" />
-      </svg>
-    </div>
-  );
-}
-
-/** The signed-out screens' frame: a green band with the mark and title, the form on a card. */
-function AuthShell(props: {
-  title: string;
-  subtitle?: string | undefined;
-  back?: (() => void) | undefined;
-  children: ComponentChildren;
-}) {
-  return (
-    <main class="auth">
-      <header class="auth-hero">
-        <div class="auth-top">
-          {props.back ? (
-            <button type="button" class="icon" onClick={props.back} aria-label={t('common.back')}>
-              ‹
-            </button>
-          ) : (
-            <span class="auth-brand">{t('app.name')}</span>
-          )}
-          <LanguageSwitch />
-        </div>
-        <ToothMark />
-        <h1>{props.title}</h1>
-        {props.subtitle ? <p>{props.subtitle}</p> : null}
-      </header>
-      <section class="auth-card stack">{props.children}</section>
-    </main>
-  );
 }
 
 export function Welcome() {
   const [link, setLink] = useState(takeLink);
-  const [manualSetup, setManualSetup] = useState(false);
+  const [paper, setPaper] = useState(false);
+  const [typedSetup, setTypedSetup] = useState(false);
   // A link opened while this screen is already up (an installed app, or the same tab) arrives as a
-  // route change: read it then too, and take the secret out of the address bar.
-  const pending = route.value === 'setup' || route.value === 'join' ? takeLink() : null;
+  // route change: read it then too.
+  const arrived = route.value === 'setup' || route.value === 'join';
   useEffect(() => {
-    if (!pending && !link) return;
-    if (pending) setLink(pending);
+    if (!arrived) return;
+    const next = takeLink();
+    if (next) {
+      setLink(next);
+      void session.noticeSeen();
+    }
     history.replaceState(null, '', location.pathname + location.search);
     route.value = 'home';
     routeParam.value = null;
-  }, [pending?.secret]);
-
-  if (link?.kind === 'join') return <JoinForm token={link.secret} />;
-  if (link?.kind === 'setup' || manualSetup)
-    return <SetupForm code={link?.secret ?? null} back={link ? undefined : () => setManualSetup(false)} />;
-  return <SignIn onSetup={() => setManualSetup(true)} />;
-}
-
-/** Tap your name, then your PIN. */
-function SignIn(props: { onSetup: () => void }) {
-  const [names, setNames] = useState<string[] | null>(null);
-  const [setupNeeded, setSetupNeeded] = useState(false);
-  const [name, setName] = useState<string | null>(null);
-  const [typing, setTyping] = useState(false);
+  }, [arrived]);
+  // Scanned numbers are sent once. Back on the code screen later, they must not cost a try.
+  const waiting = session.pendingJoin.value;
   useEffect(() => {
-    api<string[]>('/names')
-      .then(setNames)
-      .catch(() => setNames([]));
-    api<{ needed: boolean }>('/setup')
-      .then((r) => setSetupNeeded(r.needed))
-      .catch(() => setSetupNeeded(false));
-  }, []);
+    if (waiting) setLink(null);
+  }, [waiting]);
 
-  if (name !== null || typing)
+  if (link?.kind === 'setup' || typedSetup)
     return (
-      <PinSignIn
-        name={name}
-        back={() => {
-          setName(null);
-          setTyping(false);
+      <DoctorSignsUp
+        code={link?.kind === 'setup' ? link.secret : null}
+        leave={() => {
+          setLink(null);
+          setTypedSetup(false);
         }}
       />
     );
-
+  if (session.notice.value === 'revoked') return <SignedOut />;
+  if (waiting) return <Waiting />;
+  if (paper) return <DoctorComesBack back={() => setPaper(false)} />;
   return (
-    <AuthShell title={setupNeeded ? t('welcome.title') : t('welcome.who')}>
-      {session.notice.value === 'revoked' ? <p class="banner warn">{t('error.revoked')}</p> : null}
-      {setupNeeded ? (
-        <>
-          <p class="welcome-lead">{t('welcome.notSetUp')}</p>
+    <CodeScreen
+      key={link?.secret}
+      scanned={link?.secret ?? null}
+      onPaper={() => {
+        setLink(null);
+        setPaper(true);
+      }}
+      onSetup={() => setTypedSetup(true)}
+    />
+  );
+}
+
+function ToothMark() {
+  return (
+    <span class="step-tooth" aria-hidden="true">
+      <Icon name="tooth" size={56} />
+    </span>
+  );
+}
+
+const minutesFor = (err: ApiError) => Math.max(1, Math.ceil((err.retryAfterMs ?? 60_000) / 60_000));
+
+/** Too many wrong codes. Opens by itself when the time is over. */
+function Closed(props: { minutes: number; onOpen: () => void }) {
+  const [minutes, setMinutes] = useState(props.minutes);
+  useEffect(() => {
+    const timer = setTimeout(() => (minutes > 1 ? setMinutes(minutes - 1) : props.onOpen()), 60_000);
+    return () => clearTimeout(timer);
+  }, [minutes]);
+  return (
+    <Status icon="lock" tone="bad" title={t('door.closedTitle')}>
+      <p>{t('door.closedBody')}</p>
+      <p class="muted">{t('door.closedFor', { minutes })}</p>
+      <LanguageSwitch />
+    </Status>
+  );
+}
+
+function CodeScreen(props: { scanned: string | null; onPaper: () => void; onSetup: () => void }) {
+  const [code, setCode] = useState(props.scanned ?? '');
+  const [left, setLeft] = useState<number | null>(null);
+  const [closed, setClosed] = useState<number | null>(null);
+  const [notSetUp, setNotSetUp] = useState(false);
+  const { busy, error, setError, run } = useAction();
+
+  function join() {
+    if (busy || code.length !== 6) return;
+    void run(async () => {
+      try {
+        await session.useCode(code, deviceKind());
+      } catch (err) {
+        if (!(err instanceof ApiError)) throw err;
+        if (err.code === 'locked') setClosed(minutesFor(err));
+        else if (err.code === 'code_invalid') setLeft(err.triesLeft ?? 1);
+        else throw err;
+      }
+    });
+  }
+  useEffect(() => {
+    // The numbers were scanned from the Doctor's screen: nothing left to type.
+    if (props.scanned) join();
+    api<{ needed: boolean }>('/setup')
+      .then((r) => setNotSetUp(r.needed))
+      .catch(() => undefined);
+  }, []);
+
+  if (closed !== null)
+    return (
+      <Closed
+        minutes={closed}
+        onOpen={() => {
+          setClosed(null);
+          setLeft(null);
+          setCode('');
+        }}
+      />
+    );
+  if (notSetUp)
+    return (
+      <Step
+        title={t('app.name')}
+        sub={t('welcome.notSetUp')}
+        art={<ToothMark />}
+        foot={
           <button type="button" class="link" onClick={props.onSetup}>
             {t('welcome.haveCode')}
           </button>
-        </>
-      ) : (
+        }
+      />
+    );
+  return (
+    <Step
+      title={t('door.codeTitle')}
+      sub={t('door.codeSub')}
+      art={<ToothMark />}
+      foot={
         <>
-          {names === null ? <p class="muted">{t('common.loading')}</p> : null}
-          <div class="name-list">
-            {names?.map((n) => (
-              <button type="button" class="name-pick" onClick={() => setName(n)}>
-                <span class="avatar" aria-hidden="true">
-                  {initialOf(n)}
-                </span>
-                <span>{n}</span>
-              </button>
-            ))}
-          </div>
-          <button type="button" class="link" onClick={() => setTyping(true)}>
-            {t('welcome.notListed')}
+          {code.length === 6 && left === null ? (
+            <button type="submit" form="join-code" class="primary" disabled={busy}>
+              {busy ? t('common.loading') : t('door.join')}
+            </button>
+          ) : null}
+          <button type="button" class="link small" onClick={props.onPaper}>
+            {t('door.paperLink')}
           </button>
         </>
-      )}
-    </AuthShell>
-  );
-}
-
-function PinSignIn(props: { name: string | null; back: () => void }) {
-  const [name, setName] = useState(props.name ?? '');
-  const [pin, setPin] = useState('');
-  const { busy, error, setError, run } = useAction();
-  function submit(e: Event) {
-    e.preventDefault();
-    if (!name.trim()) return setError(t('error.required'));
-    const problem = pinProblem(pin);
-    if (problem) return setError(t(problem));
-    void run(() => session.enrol({ name, pin, deviceLabel: deviceLabelFor(name) }));
-  }
-  return (
-    <AuthShell title={props.name ?? t('enrol.title')} back={props.back}>
-      <form onSubmit={submit} class="stack">
-        {props.name ? null : (
-          <Field
-            label={t('field.name')}
-            value={name}
-            autoComplete="name"
-            onInput={(e) => setName(e.currentTarget.value)}
-          />
-        )}
-        <PinField
-          label={props.name ? t('welcome.pinFor', { name: props.name }) : t('field.pin')}
-          value={pin}
-          onInput={setPin}
-          autoFocus
+      }
+    >
+      <form
+        id="join-code"
+        class="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          join();
+        }}
+      >
+        <CodeBoxes
+          value={code}
+          wrong={left !== null}
+          onInput={(v) => {
+            // After a wrong code the next key starts a new one.
+            setCode(left !== null && v.length === 6 ? '' : v);
+            setLeft(null);
+            setError(null);
+          }}
         />
-        {error ? <p class="banner error">{error}</p> : null}
-        <button type="submit" class="primary" disabled={busy}>
-          {busy ? t('common.loading') : t('welcome.signIn')}
-        </button>
+        {left !== null ? (
+          <>
+            <p class="wrong-code" role="alert">
+              {left === 1 ? t('door.wrongLast') : t('door.wrong', { n: left })}
+            </p>
+            <p class="muted center">{t('door.nothing')}</p>
+          </>
+        ) : (
+          <p class="muted center">{t('door.noCode')}</p>
+        )}
+        {error ? (
+          <p class="banner error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </form>
-    </AuthShell>
+    </Step>
   );
 }
 
-/** The Doctor's setup link (or a code typed by hand): name and a 6-digit PIN. */
-function SetupForm(props: { code: string | null; back: (() => void) | undefined }) {
+/** How often a waiting phone asks whether the Doctor answered: quickly at first, then gently. */
+const askAgainMs = (waitedMs: number) => (waitedMs < 2 * 60_000 ? 2_500 : 10_000);
+
+/** The code was right: wait for the Doctor's yes, then choose a PIN. */
+function Waiting() {
+  const [name, setName] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const { busy, error, run } = useAction();
+  useEffect(() => {
+    if (name !== null || ended) return;
+    const since = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    async function ask() {
+      clearTimeout(timer);
+      try {
+        const status = await session.joinStatus();
+        if (stopped) return;
+        setOffline(false);
+        if (status.state === 'approved') return setName(status.name);
+        if (status.state === 'ended') return setEnded(true);
+      } catch {
+        if (stopped) return;
+        setOffline(true);
+      }
+      if (document.visibilityState === 'visible')
+        timer = setTimeout(() => void ask(), askAgainMs(Date.now() - since));
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void ask();
+    };
+    void ask();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [name, ended]);
+
+  if (ended)
+    return (
+      <Status icon="exit" title={t('door.endedTitle')}>
+        <p>{t('door.endedBody')}</p>
+        <button type="button" class="primary" onClick={() => void session.forgetJoin()}>
+          {t('door.newCode')}
+        </button>
+      </Status>
+    );
+  if (name !== null)
+    return (
+      <ChoosePin
+        length={CREW_PIN_LENGTH}
+        title={t('join.welcome', { name })}
+        sub={t('pin.fourBody')}
+        art={
+          <span class="avatar big" aria-hidden="true">
+            {initialOf(name)}
+          </span>
+        }
+        busy={busy}
+        error={error}
+        onDone={(pin) =>
+          void run(async () => {
+            try {
+              await session.finishJoin(pin);
+              keepPickedLanguage();
+            } catch (err) {
+              if (err instanceof ApiError && err.code === 'join_ended') return setEnded(true);
+              throw err;
+            }
+          })
+        }
+      />
+    );
+  return (
+    <Status icon="shield" title={t('door.rightTitle')}>
+      <p role="status">{offline ? t('door.offline') : t('door.rightBody')}</p>
+      <Dots />
+      <LanguageSwitch />
+    </Status>
+  );
+}
+
+function SignedOut() {
+  return (
+    <Status icon="exit" title={t('door.outTitle')}>
+      <p>{t('door.outBody')}</p>
+      <p class="muted">{t('door.outHelp')}</p>
+      <button type="button" class="link" onClick={() => void session.noticeSeen()}>
+        {t('door.newCode')}
+      </button>
+      <LanguageSwitch />
+    </Status>
+  );
+}
+
+/** The one-time setup link: welcome, name, PIN twice. The rest follows once in (screens/Intro.tsx). */
+function DoctorSignsUp(props: { code: string | null; leave: () => void }) {
+  const [at, setAt] = useState<'hello' | 'name' | 'pin'>('hello');
   const [code, setCode] = useState(props.code ?? '');
   const [name, setName] = useState('');
-  const [pin, setPin] = useState('');
-  const [repeat, setRepeat] = useState('');
+  const [closed, setClosed] = useState(false);
   const { busy, error, setError, run } = useAction();
-  function submit(e: Event) {
-    e.preventDefault();
-    if (!code.trim() || !name.trim()) return setError(t('error.required'));
-    const problem = pinProblem(pin, repeat);
-    if (problem) return setError(t(problem));
-    if (pin.length !== DOCTOR_PIN_LENGTH) return setError(t('error.pinDoctorLength'));
-    if (isTrivialPin(pin)) return setError(t('error.pinTrivial'));
-    void run(async () => {
-      await session.setup({
-        code: code.trim(),
-        name,
-        pin,
-        deviceLabel: deviceLabelFor(name),
-        locale: locale.value,
-        calendar: calendarPref.value,
-      });
-      // First run: the short guided setup (PRD §8 item 2).
-      go('wizard');
-    });
-  }
-  return (
-    <AuthShell title={t('setup.welcome')} subtitle={t('setup.short')} back={props.back}>
-      <form onSubmit={submit} class="stack">
-        {props.code ? null : (
-          <Field
-            label={t('field.setupCode')}
-            value={code}
-            autoComplete="off"
-            onInput={(e) => setCode(e.currentTarget.value)}
-          />
-        )}
-        <Field
-          label={t('field.name')}
-          value={name}
-          autoComplete="name"
-          onInput={(e) => setName(e.currentTarget.value)}
-        />
-        <PinField label={t('field.doctorPin')} value={pin} onInput={setPin} />
-        <PinField label={t('field.pinRepeat')} value={repeat} onInput={setRepeat} />
-        {error ? <p class="banner error">{error}</p> : null}
-        <button type="submit" class="primary" disabled={busy}>
-          {busy ? t('common.loading') : t('common.start')}
+  useEffect(() => {
+    void (async () => {
+      const { needed } = await api<{ needed: boolean }>('/setup');
+      // Unless it was this very phone that set it up, and the answer got lost.
+      if (!needed && !(await session.setupUnanswered())) setClosed(true);
+    })().catch(() => undefined);
+  }, []);
+
+  if (closed)
+    return (
+      <Status icon="lock" title={t('door.closedTitle')}>
+        <p>{t('doctor.closed')}</p>
+        <button type="button" class="primary" onClick={props.leave}>
+          {t('common.continue')}
         </button>
-      </form>
-    </AuthShell>
+        <LanguageSwitch />
+      </Status>
+    );
+  if (at === 'hello')
+    return (
+      <Step
+        title={t('doctor.welcome')}
+        sub={t('doctor.welcomeBody')}
+        art={<img class="step-face" src="/art/doctor.svg" alt="" width="132" height="132" />}
+        foot={
+          <>
+            <button type="button" class="primary" onClick={() => setAt('name')}>
+              {t('common.start')}
+            </button>
+            <p class="muted small center">{t('doctor.once')}</p>
+          </>
+        }
+      >
+        <p class="center">{t('doctor.fourSteps')}</p>
+      </Step>
+    );
+  if (at === 'name')
+    return (
+      <Step
+        title={t('doctor.nameTitle')}
+        progress={{ at: 1, of: 4 }}
+        back={() => setAt('hello')}
+        foot={
+          <button type="submit" form="doctor-name" class="primary">
+            {t('common.next')}
+          </button>
+        }
+      >
+        <form
+          id="doctor-name"
+          class="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim() || !code.trim()) return setError(t('error.required'));
+            setError(null);
+            setAt('pin');
+          }}
+        >
+          {props.code ? null : (
+            <Field
+              label={t('field.setupCode')}
+              value={code}
+              autoComplete="off"
+              onInput={(e) => setCode(e.currentTarget.value)}
+            />
+          )}
+          <Field
+            label={t('field.name')}
+            hint={t('doctor.nameHint')}
+            value={name}
+            maxLength={80}
+            autoComplete="name"
+            autoFocus
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+          {error ? (
+            <p class="banner error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </form>
+      </Step>
+    );
+  return (
+    <ChoosePin
+      length={DOCTOR_PIN_LENGTH}
+      twice
+      title={t('pin.six')}
+      sub={t('pin.sixBody')}
+      progress={{ at: 2, of: 4 }}
+      back={() => setAt('name')}
+      busy={busy}
+      error={error}
+      onDone={(pin) =>
+        void run(async () => {
+          try {
+            await session.setup({
+              code: code.trim(),
+              name: name.trim(),
+              pin,
+              deviceLabel: `${name.trim()} · ${deviceKind()}`.slice(0, 60),
+              locale: locale.value,
+              calendar: calendarPref.value,
+            });
+          } catch (err) {
+            if (err instanceof ApiError && err.code === 'already_set_up') return setClosed(true);
+            if (err instanceof ApiError && err.code === 'invalid_credentials')
+              return setError(t('error.invalidCode'));
+            throw err;
+          }
+        })
+      }
+    />
   );
 }
 
-/** An invite from the Doctor: "Welcome, Hana", then choose a PIN. */
-function JoinForm(props: { token: string }) {
-  const [info, setInfo] = useState<JoinInfo | null>(null);
-  const [invalid, setInvalid] = useState(false);
-  const [pin, setPin] = useState('');
-  const [repeat, setRepeat] = useState('');
+/** The paper code on a new phone, then a new PIN. The new paper code follows in screens/Intro.tsx. */
+function DoctorComesBack(props: { back: () => void }) {
+  const [code, setCode] = useState('');
+  const [right, setRight] = useState(false);
+  const [closed, setClosed] = useState<number | null>(null);
   const { busy, error, setError, run } = useAction();
-  useEffect(() => {
-    api<JoinInfo>('/join/info', { body: { token: props.token } })
-      .then(setInfo)
-      .catch((err) =>
-        err instanceof ApiError && err.code === 'invite_invalid' ? setInvalid(true) : setInfo(null),
-      );
-  }, []);
-  function submit(e: Event) {
-    e.preventDefault();
-    if (!info) return;
-    const problem = pinProblem(pin, repeat);
-    if (problem) return setError(t(problem));
-    // Six digits for everyone who joins from a link (the sign-in screen lists names).
-    if (pin.length !== DOCTOR_PIN_LENGTH) return setError(t('error.pinSixDigits'));
-    if (isTrivialPin(pin)) return setError(t('error.pinTrivial'));
-    void run(() => session.join({ token: props.token, pin, deviceLabel: deviceLabelFor(info.name) }));
-  }
+
+  const explain = (err: unknown) => {
+    if (err instanceof ApiError && err.code === 'locked') return setClosed(minutesFor(err));
+    setRight(false);
+    setError(err instanceof ApiError && err.code === 'code_invalid' ? t('error.paperWrong') : errorText(err));
+  };
+
+  if (closed !== null) return <Closed minutes={closed} onOpen={() => setClosed(null)} />;
+  if (right)
+    return (
+      <ChoosePin
+        length={DOCTOR_PIN_LENGTH}
+        twice
+        title={t('pin.six')}
+        sub={t('pin.sixNew')}
+        back={() => setRight(false)}
+        busy={busy}
+        error={error}
+        onDone={(pin) =>
+          void run(async () => {
+            try {
+              await session.recover(code, pin, deviceKind());
+              keepPickedLanguage();
+            } catch (err) {
+              // Offline: stay here, the same numbers can be sent again.
+              if (err instanceof ApiError && err.code === 'offline') throw err;
+              explain(err);
+            }
+          })
+        }
+      />
+    );
   return (
-    <AuthShell
-      title={info ? t('join.title', { name: info.name }) : t('welcome.title')}
-      subtitle={info ? t('join.body') : undefined}
+    <Step
+      title={t('back.title')}
+      sub={t('back.body')}
+      art={<img class="step-face" src="/art/doctor.svg" alt="" width="132" height="132" />}
+      back={props.back}
+      foot={
+        <button
+          type="submit"
+          form="paper-code"
+          class="primary"
+          disabled={busy || code.length < RECOVERY_CODE_LENGTH}
+        >
+          {busy ? t('common.loading') : t('back.open')}
+        </button>
+      }
     >
-      {invalid ? (
-        <p class="banner warn">{t('join.invalid')}</p>
-      ) : !info ? (
-        <p class="muted">{t('common.loading')}</p>
-      ) : (
-        <form onSubmit={submit} class="stack">
-          <PinField label={t('field.pin6')} value={pin} onInput={setPin} autoFocus />
-          <PinField label={t('field.pinRepeat')} value={repeat} onInput={setRepeat} />
-          {error ? <p class="banner error">{error}</p> : null}
-          <button type="submit" class="primary" disabled={busy}>
-            {busy ? t('common.loading') : t('common.start')}
-          </button>
-        </form>
-      )}
-    </AuthShell>
+      <form
+        id="paper-code"
+        class="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(async () => {
+            try {
+              // Sent before, and the answer never came: the code may be used up, but not for this phone.
+              if (!(await session.recoverUnanswered())) await session.checkPaperCode(code);
+              setRight(true);
+            } catch (err) {
+              explain(err);
+            }
+          });
+        }}
+      >
+        <label class="field">
+          <span class="visually-hidden">{t('paper.label')}</span>
+          <input
+            class="paper-code"
+            value={formatRecoveryCode(code)}
+            placeholder="···· ···· ····"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellcheck={false}
+            maxLength={16}
+            onInput={(e) => {
+              const v = normalizeRecoveryCode(e.currentTarget.value).slice(0, RECOVERY_CODE_LENGTH);
+              e.currentTarget.value = formatRecoveryCode(v);
+              setCode(v);
+              setError(null);
+            }}
+          />
+        </label>
+        {error ? (
+          <p class="banner error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </form>
+    </Step>
   );
 }

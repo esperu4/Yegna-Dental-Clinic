@@ -1,6 +1,6 @@
 /**
  * Doctor-only clinic configuration (PRD §8 items 2 and 12): procedures, weekly hours, and the
- * first-run setup wizard (hours → procedures → Telegram → notifications → team).
+ * first-run setup wizard (hours → procedures → Telegram → notifications, then the crew).
  */
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
@@ -8,7 +8,7 @@ import { TelegramLink } from '../components/TelegramLink.tsx';
 import { HoursEditor, ProcedureManager } from '../components/clinicConfig.tsx';
 import { Screen } from '../components/ui.tsx';
 import { type MessageKey, t } from '../i18n/index.ts';
-import { back, go } from '../lib/router.ts';
+import { back, goInstead } from '../lib/router.ts';
 
 export function Procedures() {
   return (
@@ -91,27 +91,18 @@ const STEPS: readonly Step[] = [
     content: () => <TelegramLink heading={false} />,
   },
   { title: 'wizard.notifications.title', content: () => <NotificationStep /> },
-  {
-    title: 'wizard.team.title',
-    body: 'wizard.team.body',
-    content: () => (
-      <button type="button" class="secondary" onClick={() => go('users')}>
-        {t('wizard.team.go')}
-      </button>
-    ),
-  },
 ];
 
 /**
  * The short guided setup after the Doctor's first sign-in (owner's redesign, 2026-12-10): standard
- * hours are already set, procedures are one tap each, Telegram is one tap, then the team. Language
+ * hours are already set, procedures are one tap each, Telegram is one tap; it ends at "Your crew". Language
  * is switched in every header. Every step can be skipped; reachable again from Settings.
  */
 export function SetupWizard() {
   const [index, setIndex] = useState(0);
   const step = STEPS[index]!;
   const last = index === STEPS.length - 1;
-  const finish = () => go('home');
+  const finish = () => goInstead('users');
   return (
     <Screen title={t('wizard.title')} {...(index > 0 ? { back: () => setIndex(index - 1) } : {})}>
       <div
@@ -134,7 +125,7 @@ export function SetupWizard() {
           {t('wizard.skip')}
         </button>
         <button type="button" class="primary" onClick={last ? finish : () => setIndex(index + 1)}>
-          {last ? t('wizard.done') : t('common.next')}
+          {last ? t('wizard.finish') : t('common.next')}
         </button>
       </div>
     </Screen>

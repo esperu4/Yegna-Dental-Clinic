@@ -30,7 +30,7 @@ Start by reading `PRD.md` §5 and §7, then the changed code (`git diff` / `git 
 **Triggers, budget, revocation**
 - Sync runs on: SW `sync`, `periodicsync`, `online`, app open, `visibilitychange`, pull-to-refresh, and every 30 s while open and online.
 - A typical sync is < 20 KB (short keys, gzip, no full-table pulls after install).
-- A `401 revoked` response wipes Dexie and the outbox and returns to enrolment.
+- A `401 revoked` response wipes Dexie and the outbox and returns to the code screen.
 - Notifications fire only when something changed (§7.7).
 
 **Tests (§7.10)**

@@ -1,6 +1,7 @@
 # ADR 0005: First doctor setup code, enrolment and PIN lockout
 
-Date: 2026-11-09 · Status: accepted (revised after the privacy review the same day)
+Date: 2026-11-09 · Status: accepted (revised after the privacy review the same day). **Enrolment by name and PIN, invite
+links and the name list are replaced by [ADR 0014](0014-joining-with-a-code-and-the-doctors-yes.md) (2026-12-25)**; the setup code, hashing and counting rules here still hold
 
 ## Context
 

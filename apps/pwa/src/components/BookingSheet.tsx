@@ -16,15 +16,25 @@ import {
   normalizeName,
   normalizePhone,
 } from '@yegna/shared/client';
-import { GRID_STEP_MIN, addDays, bookingDuration, gridSlots, localToUtc, utcToLocal } from '@yegna/time';
+import {
+  GRID_STEP_MIN,
+  addDays,
+  bookingDuration,
+  gridSlots,
+  localToUtc,
+  utcToLocal,
+  weekdayName,
+  weekdayOf,
+} from '@yegna/time';
 import { locale, t } from '../i18n/index.ts';
 import { useAllPatients, useDayPlan, useProcedures } from '../lib/dayData.ts';
 import { db } from '../lib/db.ts';
-import { formatDate, formatPhone, formatTime } from '../lib/format.ts';
+import { formatHourMark, formatPhone, formatShortDate, formatTime, initialOf } from '../lib/format.ts';
 import { searchByName, searchByPhone } from '../lib/patientSearch.ts';
 import { sortProcedures } from '../lib/procedures.ts';
-import { checkDraft, freeSlots, nextFreeSlot } from '../lib/schedule.ts';
+import { checkDraft, freeSlots, inLunch, nextFreeSlot } from '../lib/schedule.ts';
 import { sync } from '../lib/sync.ts';
+import { Icon } from './icons.tsx';
 import { Field, useAction } from './ui.tsx';
 
 export type SheetMode =
@@ -98,6 +108,14 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
       ? null
       : checkDraft(plan, { startMin, durationMin: duration, ...(moving ? { bookingId: moving.id } : {}) });
   const slots = free ?? gridSlots(plan.day);
+  // One-tap times: the next few that fit this length, from now on (or from the opening time).
+  const today = utcToLocal(Date.now());
+  const quick = quickTimes(
+    freeSlots(plan, duration, moving?.id).filter(
+      (m) => (date !== today.date || m >= today.minutes) && !inLunch(plan.day, m, duration),
+    ),
+    startMin,
+  );
   const patientShown = moving ? mode.patient : picked;
 
   function pick(p: PatientRow) {
@@ -156,7 +174,7 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
       <form
-        class="sheet stack"
+        class="sheet stack booking-sheet"
         onSubmit={save}
         noValidate
         aria-label={t(moving ? 'sheet.moveTitle' : 'sheet.title')}
@@ -165,7 +183,13 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
 
         {patientShown ? (
           <p class="picked">
-            <strong>{patientShown.name}</strong> · {formatPhone(patientShown.phoneE164)}
+            <span class="avatar" aria-hidden="true">
+              {initialOf(patientShown.name)}
+            </span>
+            <span class="grow">
+              <strong>{patientShown.name}</strong>
+              <span class="muted small">{formatPhone(patientShown.phoneE164)}</span>
+            </span>
             {!moving ? (
               <button type="button" class="link" onClick={() => (setPicked(null), setPhone(''), setName(''))}>
                 {t('sheet.changePatient')}
@@ -194,7 +218,12 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
                 {suggestions.map((p) => (
                   <li>
                     <button type="button" onClick={() => pick(p)}>
-                      <strong>{p.name}</strong> <span class="muted">{formatPhone(p.phoneE164)}</span>
+                      <span class="avatar" aria-hidden="true">
+                        {initialOf(p.name)}
+                      </span>
+                      <span class="grow">
+                        <strong>{p.name}</strong> <span class="muted small">{formatPhone(p.phoneE164)}</span>
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -204,7 +233,7 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
         )}
 
         {!moving ? (
-          <div class="chips" role="group" aria-label={t('sheet.procedure')}>
+          <div class="chips procedures" role="group" aria-label={t('sheet.procedure')}>
             {sortProcedures([...procedures.values()].filter((p) => p.active)).map((p: ProcedureRow) => (
               <button
                 type="button"
@@ -217,7 +246,12 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
                   setDurationMin(null);
                 }}
               >
-                {p.code} · {locale.value === 'am' ? p.nameAm : p.nameEn}
+                <span
+                  class="dot"
+                  style={{ background: procedureId === p.id ? '#fff' : p.color }}
+                  aria-hidden="true"
+                />
+                {locale.value === 'am' ? p.nameAm : p.nameEn}
               </button>
             ))}
           </div>
@@ -230,18 +264,30 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
             aria-label={t('day.previous')}
             onClick={() => (setDate(addDays(date, -1)), setStartMin(null))}
           >
-            ‹
+            <Icon name="back" />
           </button>
-          <span>{formatDate(date)}</span>
+          <span>
+            {weekdayName(weekdayOf(date), locale.value)} · {formatShortDate(date, today.date)}
+          </span>
           <button
             type="button"
             class="icon"
             aria-label={t('day.next')}
             onClick={() => (setDate(addDays(date, 1)), setStartMin(null))}
           >
-            ›
+            <Icon name="forward" />
           </button>
         </div>
+
+        {quick.length ? (
+          <div class="chips times" role="group" aria-label={t('sheet.freeTimes')}>
+            {quick.map((m) => (
+              <button type="button" aria-pressed={startMin === m} onClick={() => setStartMin(m)}>
+                <TimeParts minutes={m} />
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div class="pair">
           <label class="field">
@@ -302,7 +348,7 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
         {check?.clashWith ? <p class="banner warn">{t('sheet.clashWarning')}</p> : null}
         {problem || error ? <p class="banner error">{problem ?? error}</p> : null}
 
-        <div class="actions spread">
+        <div class="actions spread sheet-foot">
           <button type="button" onClick={props.onClose}>
             {t('common.cancel')}
           </button>
@@ -313,6 +359,31 @@ export function BookingSheet(props: { mode: SheetMode; onClose: () => void }) {
       </form>
     </div>
   );
+}
+
+/** A time on a small button: the clock time big, the part of the day under it. */
+function TimeParts(props: { minutes: number }) {
+  const { time, period } = formatHourMark(props.minutes, undefined);
+  return (
+    <>
+      <b>{time}</b>
+      {period ? <small> {period}</small> : null}
+    </>
+  );
+}
+
+/** Up to six free times: the whole and half hours first, as people ask for them, in order. */
+export function quickTimes(free: readonly number[], chosen: number | null): number[] {
+  const round = free.filter((m) => m % 30 === 0);
+  const from = round.length >= 3 ? round : [...free];
+  const start =
+    chosen === null
+      ? 0
+      : Math.max(
+          0,
+          from.findIndex((m) => m >= chosen),
+        );
+  return from.slice(Math.min(start, Math.max(0, from.length - 6))).slice(0, 6);
 }
 
 /** The default length for a booking without a procedure (settings; 60 min by default, PRD §21 #6). */

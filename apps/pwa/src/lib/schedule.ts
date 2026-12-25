@@ -17,6 +17,7 @@ import {
   type BookingWarning,
   type ResolvedDay,
   type WeeklyDefaults,
+  GRID_STEP_MIN,
   checkBooking,
   gridSlots,
   localToUtc,
@@ -122,7 +123,9 @@ export function needsAttention(plan: DayPlan): BookingRow[] {
 
 /** The first slot from `fromMin` where a booking of `durationMin` fits with no error or clash. */
 export function nextFreeSlot(plan: DayPlan, durationMin: number, fromMin = 0): number | null {
-  return freeSlots(plan, durationMin).find((m) => m >= fromMin) ?? null;
+  const free = freeSlots(plan, durationMin).filter((m) => m >= fromMin);
+  // Lunch is allowed but only when chosen: the form never opens on it while another time is free.
+  return free.find((m) => !inLunch(plan.day, m, durationMin)) ?? free[0] ?? null;
 }
 
 /**
@@ -135,6 +138,12 @@ export function freeSlots(plan: DayPlan, durationMin: number, bookingId?: string
     const check = checkDraft(plan, { startMin: m, durationMin, ...(bookingId ? { bookingId } : {}) });
     return check.errors.length === 0 && check.clashWith === null;
   });
+}
+
+/** Whether a booking at `start` would run into lunch (allowed, but never suggested). */
+export function inLunch(day: ResolvedDay, start: number, length: number): boolean {
+  if (day.closed || day.lunchStart === null || day.lunchEnd === null) return false;
+  return start < day.lunchEnd && day.lunchStart < start + length;
 }
 
 /** Minutes since local midnight of a booking's start. */
@@ -173,4 +182,50 @@ export function cardActions(
   if (can('cancelled')) actions.push('cancel');
   actions.push('call', 'bookNext');
   return actions;
+}
+
+/** A stretch of the day nothing is booked in, in minutes since midnight. */
+export interface Gap {
+  from: number;
+  to: number;
+}
+
+/**
+ * Free stretches of an open day from `fromMin` on, at least `minLength` minutes long: what is left
+ * between bookings, blocks and lunch. Shown on the timeline so a free hour can be seen, not worked out.
+ */
+export function freeGaps(plan: DayPlan, fromMin = 0, minLength = 30): Gap[] {
+  if (plan.day.closed) return [];
+  const { openAt, closeAt, lunchStart, lunchEnd } = plan.day;
+  const { start } = dayRange(plan.date);
+  const taken: Gap[] = [
+    ...plan.bookings
+      .filter((b) => isActiveStatus(b.status) || b.status === 'done' || b.status === 'clash')
+      .map((b) => ({ from: startMinOf(b), to: startMinOf(b) + b.durationMin })),
+    ...plan.blocks.map((b) => ({
+      from: (b.startAt - start) / MS_PER_MIN,
+      to: (b.endAt - start) / MS_PER_MIN,
+    })),
+    ...(lunchStart !== null && lunchEnd !== null ? [{ from: lunchStart, to: lunchEnd }] : []),
+  ].sort((a, b) => a.from - b.from);
+  const gaps: Gap[] = [];
+  // Start on the booking grid, so the length shown is one that can really be booked.
+  let at = Math.max(openAt, Math.ceil(fromMin / GRID_STEP_MIN) * GRID_STEP_MIN);
+  for (const t of [...taken, { from: closeAt, to: closeAt }]) {
+    if (Math.min(t.from, closeAt) - at >= minLength) gaps.push({ from: at, to: Math.min(t.from, closeAt) });
+    at = Math.max(at, t.to);
+  }
+  return gaps;
+}
+
+/**
+ * Who the front desk looks at now, today only: patients already here, then approved patients who
+ * should have arrived (late), then the next one expected.
+ */
+export function deskList(plan: DayPlan, nowMin: number): BookingRow[] {
+  const here = plan.bookings.filter((b) => b.status === 'arrived');
+  const expected = plan.bookings.filter((b) => b.status === 'approved');
+  const late = expected.filter((b) => startMinOf(b) < nowMin);
+  const next = expected.find((b) => startMinOf(b) >= nowMin);
+  return [...here, ...late, ...(next ? [next] : [])];
 }

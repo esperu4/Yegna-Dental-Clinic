@@ -1,0 +1,392 @@
+<defs>
+  <linearGradient id="t-en" x1="0" x2="1" y1="0" y2="0.25"
+    ><stop offset="0" stop-color="#ffffff"></stop><stop offset="0.65" stop-color="#fbfefc"></stop
+    ><stop offset="1" stop-color="#d3e6da"></stop
+  ></linearGradient>
+  <linearGradient id="t-de" x1="0" x2="1" y1="0" y2="0.2"
+    ><stop offset="0" stop-color="#e6f3ea"></stop><stop offset="1" stop-color="#c9dfd1"></stop
+  ></linearGradient>
+  <linearGradient id="t-gum" x1="0" x2="0" y1="0" y2="1"
+    ><stop offset="0" stop-color="#6fd09d"></stop><stop offset="0.5" stop-color="#4fae7d"></stop
+  ></linearGradient>
+  <linearGradient id="t-metal" x1="0" x2="0" y1="0" y2="1"
+    ><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#b4c9bc"></stop
+  ></linearGradient>
+  <clipPath id="t-clip"
+    ><path
+      d="M250 120 C210 80 110 90 104 190 C100 260 132 290 142 350 C152 430 170 510 196 510 C226 510 220 410 250 410 C280 410 274 510 304 510 C330 510 348 430 358 350 C368 290 400 260 396 190 C390 90 290 80 250 120Z"
+    ></path
+  ></clipPath>
+  <clipPath id="t-hole"
+    ><path d="M202 60 H298 V130 C298 172 280 192 250 192 C220 192 202 172 202 130Z"></path></clipPath
+  ><clipPath id="t-pulp"
+    ><path
+      d="M250 225 C232 200 198 205 198 235 C198 275 206 310 202 360 C200 410 198 440 202 472 C210 450 216 360 250 340 C284 360 290 450 298 472 C302 440 300 410 298 360 C294 310 302 275 302 235 C302 205 268 200 250 225Z"
+    ></path
+  ></clipPath>
+</defs>
+<g class="cam" style="transform: {{ r.cam }}"
+  ><g class="cam" style="transform: {{ r.rig }}"
+    ><g class="mv">
+      <path
+        d="M-400 344 Q20 340 60 320 Q100 268 107 262 Q116 270 140 308 Q150 322 174 324 H326 Q350 322 360 308 Q384 270 392 262 Q400 268 440 320 Q500 340 900 344 V1100 H-400Z"
+        fill="url(#t-gum)"
+      ></path>
+      <path
+        d="M-400 420 Q20 410 90 392 Q107 372 124 392 Q190 420 250 400 Q310 420 376 392 Q392 372 410 392 Q480 410 900 420 V1100 H-400Z"
+        fill="#dfe9e0"
+      ></path>
+      <path
+        d="M30 460 h1 M70 500 h1 M20 540 h1 M96 550 h1 M140 540 h1 M250 470 h1 M232 520 h1 M270 550 h1 M400 470 h1 M440 520 h1 M480 470 h1 M384 545 h1 M520 540 h1 M-20 500 h1"
+        stroke="#b4c9bc"
+        stroke-width="11"
+        stroke-linecap="round"
+      ></path>
+      <g opacity="0.45"
+        ><path
+          d="M-35 120 C-75 80 -175 90 -181 190 C-185 260 -153 290 -143 350 C-133 430 -115 510 -89 510 C-59 510 -65 410 -35 410 C-5 410 -11 510 19 510 C45 510 63 430 73 350 C83 290 115 260 111 190 C105 90 5 80 -35 120Z"
+          fill="#ffffff"
+        ></path
+        ><path
+          d="M535 120 C495 80 395 90 389 190 C385 260 417 290 427 350 C437 430 455 510 481 510 C511 510 505 410 535 410 C565 410 559 510 589 510 C615 510 633 430 643 350 C653 290 685 260 681 190 C675 90 575 80 535 120Z"
+          fill="#ffffff"
+        ></path
+      ></g>
+      <g style="opacity: {{ r.socket }}"
+        ><path
+          d="M136 321 L142 350 C152 430 170 510 196 510 C226 510 220 410 250 410 C280 410 274 510 304 510 C330 510 348 430 358 350 L364 321Z"
+          fill="#7d1712"
+        ></path
+        ><path
+          style="transform: {{ r.clot }}; transform-origin: 50% 100%"
+          class="slow"
+          d="M140 334 Q196 318 250 332 T360 334 L352 392 C346 440 330 496 304 496 C276 496 280 404 250 404 C220 404 224 496 196 496 C170 496 154 440 148 392Z"
+          fill="#b3261e"
+        ></path
+      ></g>
+      <!--KID--><g class="slow" style="transform: {{ r.bud }}"
+        ><path
+          d="M250 446 C236 432 200 436 200 470 C200 500 216 512 220 548 Q250 572 280 548 C284 512 300 500 300 470 C300 436 264 432 250 446Z"
+          fill="url(#t-en)"
+          stroke="#0e5c3b"
+          stroke-width="4"
+        ></path></g
+      ><!--/KID-->
+      <g class="slow" style="transform: {{ r.lift }}"
+        ><g class="{{ r.rock }}"
+          ><g style="opacity: {{ r.tooth }}">
+            <path
+              d="M250 120 C210 80 110 90 104 190 C100 260 132 290 142 350 C152 430 170 510 196 510 C226 510 220 410 250 410 C280 410 274 510 304 510 C330 510 348 430 358 350 C368 290 400 260 396 190 C390 90 290 80 250 120Z"
+              fill="url(#t-en)"
+            ></path>
+            <path
+              d="M250 160 C215 125 146 135 142 200 C140 250 154 285 162 350 C170 430 184 492 198 492 C216 492 214 392 250 390 C286 392 284 492 302 492 C316 492 330 430 338 350 C346 285 360 250 358 200 C354 135 285 125 250 160Z"
+              fill="url(#t-de)"
+            ></path
+          ></g>
+          <g style="opacity: {{ r.pulp }}"
+            ><path
+              class="{{ r.nerveDo }}"
+              style="fill: {{ r.nerve }}"
+              d="M250 225 C232 200 198 205 198 235 C198 275 206 310 202 360 C200 410 198 440 202 472 C210 450 216 360 250 340 C284 360 290 450 298 472 C302 440 300 410 298 360 C294 310 302 275 302 235 C302 205 268 200 250 225Z"
+            ></path
+            ><path
+              style="opacity: {{ r.vein }}"
+              d="M203 468 C208 400 206 330 222 250 M297 468 C292 400 294 330 278 250 M216 300 L236 262 M284 300 L264 262"
+              stroke="#b3261e"
+              stroke-width="4"
+              stroke-linecap="round"
+              fill="none"
+            ></path
+            ><g clip-path="url(#t-pulp)"
+              ><rect
+                class="slow"
+                style="transform: {{ r.seal }}; transform-origin: 50% 100%"
+                x="190"
+                y="200"
+                width="120"
+                height="280"
+                fill="#ffffff"
+              ></rect></g
+          ></g>
+          <g clip-path="url(#t-clip)"
+            ><path
+              style="transform: {{ r.hole }}"
+              d="M202 60 H298 V130 C298 172 280 192 250 192 C220 192 202 172 202 130Z"
+              fill="#0e5c3b"
+            ></path
+            ><rect
+              style="transform: {{ r.open }}; transform-origin: 50% 0%"
+              x="226"
+              y="90"
+              width="48"
+              height="146"
+              fill="#0e5c3b"
+            ></rect
+            ><g style="transform: {{ r.decay }}"
+              ><ellipse cx="250" cy="122" rx="44" ry="64" fill="#0f2219"></ellipse
+              ><ellipse cx="236" cy="150" rx="14" ry="18" fill="#3d5447"></ellipse
+            ></g>
+            <g clip-path="url(#t-hole)"
+              ><rect
+                style="transform: {{ r.f1 }}; transition-delay: 0.2s"
+                x="180"
+                y="168"
+                width="140"
+                height="34"
+                fill="#4fae7d"
+              ></rect
+              ><rect
+                style="transform: {{ r.f1 }}; transition-delay: 0.9s"
+                x="180"
+                y="138"
+                width="140"
+                height="32"
+                fill="#5fc48f"
+              ></rect
+              ><rect
+                style="transform: {{ r.f1 }}; transition-delay: 1.6s"
+                x="180"
+                y="80"
+                width="140"
+                height="60"
+                fill="#8fd8b1"
+              ></rect
+              ><rect
+                class="slow"
+                style="opacity: {{ r.white }}"
+                x="180"
+                y="80"
+                width="140"
+                height="122"
+                fill="#f1f8f3"
+              ></rect></g
+          ></g> </g
+      ></g>
+      <g style="opacity: {{ r.tar }}"
+        ><path
+          style="transform: {{ r.tart }}; transition-delay: 0.6s"
+          d="M112 252 q-18 26 8 48 q8 40 24 52 q8 -40 -12 -92z"
+          fill="#6f7a52"
+        ></path
+        ><path
+          style="transform: {{ r.tart }}; transition-delay: 1.8s"
+          d="M388 252 q18 26 -8 48 q-8 40 -24 52 q-8 -40 12 -92z"
+          fill="#6f7a52"
+        ></path
+      ></g>
+      <g style="opacity: {{ r.blood }}; " fill="#b3261e"
+        ><ellipse cx="146" cy="324" rx="24" ry="8"></ellipse
+        ><ellipse cx="354" cy="324" rx="24" ry="8"></ellipse
+        ><path class="drip" d="M136 322 q13 20 0 30 q-13 -10 0 -30z"></path
+        ><path class="drip" style="animation-delay: -1.1s" d="M364 322 q13 20 0 30 q-13 -10 0 -30z"></path
+      ></g>
+      <g style="opacity: {{ r.numb }}"
+        ><circle class="ring" cx="390" cy="340" r="66" fill="none" stroke="#ffffff" stroke-width="7"></circle
+        ><circle
+          class="ring"
+          style="animation-delay: -1s"
+          cx="390"
+          cy="340"
+          r="66"
+          fill="none"
+          stroke="#ffffff"
+          stroke-width="7"
+        ></circle
+        ><circle cx="390" cy="340" r="50" fill="#ffffff" opacity="0.45"></circle
+      ></g>
+      <g style="transform: {{ r.needle }}"
+        ><path d="M394 330 L436 258" stroke="#3d5447" stroke-width="5" stroke-linecap="round"></path
+        ><path
+          d="M426 240 l30 18 46 -74 -30 -18z"
+          fill="url(#t-metal)"
+          stroke="#0f2219"
+          stroke-width="4"
+        ></path
+        ><path class="slow" d="M436 236 l16 9 22 -36 -16 -9z" fill="#5fc48f"></path
+        ><path
+          d="M488 174 l20 -32 M494 134 l28 17"
+          stroke="#0f2219"
+          stroke-width="8"
+          stroke-linecap="round"
+        ></path
+      ></g>
+      <g style="transform: {{ r.drill }}"
+        ><g class="work"
+          ><path d="M254 164 V128" stroke="#0f2219" stroke-width="8" stroke-linecap="round"></path
+          ><circle cx="254" cy="164" r="9" fill="#3d5447"></circle
+          ><path
+            d="M236 84 h36 a8 8 0 0 1 8 8 v6 L330 82 L520 14 L534 52 L336 112 L280 122 v6 a6 6 0 0 1 -6 6 h-40 a6 6 0 0 1 -6 -6 v-36 a8 8 0 0 1 8 -8z"
+            fill="url(#t-metal)"
+            stroke="#0f2219"
+            stroke-width="4"
+          ></path
+          ><path d="M392 60 l12 32 M410 54 l12 32" stroke="#5fc48f" stroke-width="7"></path></g
+        ><g fill="#dcefe3"
+          ><circle class="chip" style="--x: -96px; --y: -70px" cx="246" cy="150" r="7"></circle
+          ><circle
+            class="chip"
+            style="--x: -60px; --y: -110px; animation-delay: -0.3s"
+            cx="246"
+            cy="150"
+            r="5"
+          ></circle
+          ><circle
+            class="chip"
+            style="--x: 74px; --y: -30px; animation-delay: -0.5s"
+            cx="262"
+            cy="150"
+            r="6"
+          ></circle
+          ><circle
+            class="chip"
+            style="--x: -120px; --y: -20px; animation-delay: -0.7s"
+            cx="246"
+            cy="150"
+            r="5"
+          ></circle></g
+      ></g>
+      <g style="transform: {{ r.file }}"
+        ><g class="file"
+          ><path
+            d="M218 420 L238 62"
+            stroke="#ffffff"
+            stroke-width="9"
+            stroke-linecap="round"
+            stroke-dasharray="10 6"
+          ></path
+          ><rect
+            x="222"
+            y="22"
+            width="34"
+            height="46"
+            rx="9"
+            fill="#5fc48f"
+            stroke="#0f2219"
+            stroke-width="4"
+          ></rect></g
+        ><g class="file" style="animation-delay: -0.5s"
+          ><path
+            d="M282 420 L264 62"
+            stroke="#ffffff"
+            stroke-width="9"
+            stroke-linecap="round"
+            stroke-dasharray="10 6"
+          ></path
+          ><rect
+            x="262"
+            y="4"
+            width="34"
+            height="46"
+            rx="9"
+            fill="#ffffff"
+            stroke="#0f2219"
+            stroke-width="4"
+          ></rect></g
+      ></g>
+      <g style="transform: {{ r.light }}"
+        ><path class="pulse" d="M214 58 L286 58 L322 210 L178 210Z" fill="#ffffff" opacity="0.35"></path
+        ><path
+          d="M224 58 h52 v-20 l60 -46 -24 -30 -72 56 a20 20 0 0 0 -16 20z"
+          fill="url(#t-metal)"
+          stroke="#0f2219"
+          stroke-width="4"
+        ></path
+      ></g>
+      <g style="transform: {{ r.scaler }}"
+        ><g class="work"
+          ><path
+            d="M130 330 q-30 -22 -26 -66 L36 96"
+            stroke="#0f2219"
+            stroke-width="16"
+            stroke-linecap="round"
+            fill="none"
+          ></path
+          ><path
+            d="M130 330 q-30 -22 -26 -66 L36 96"
+            stroke="#c9dfd1"
+            stroke-width="8"
+            stroke-linecap="round"
+            fill="none"
+          ></path></g
+        ><g fill="#dcefe3"
+          ><circle class="chip" style="--x: -70px; --y: 30px" cx="124" cy="316" r="6"></circle
+          ><circle
+            class="chip"
+            style="--x: -84px; --y: -30px; animation-delay: -0.4s"
+            cx="124"
+            cy="316"
+            r="5"
+          ></circle
+          ><circle
+            class="chip"
+            style="--x: -40px; --y: 64px; animation-delay: -0.7s"
+            cx="124"
+            cy="316"
+            r="5"
+          ></circle></g
+      ></g>
+      <g style="transform: {{ r.polish }}"
+        ><g class="work"
+          ><path d="M122 250 L10 120" stroke="#0f2219" stroke-width="30" stroke-linecap="round"></path
+          ><path d="M122 250 L10 120" stroke="#dfe9e0" stroke-width="21" stroke-linecap="round"></path></g
+        ><g class="circle"
+          ><circle cx="116" cy="246" r="32" fill="#5fc48f" stroke="#0f2219" stroke-width="5"></circle
+          ><path
+            d="M100 246 a16 16 0 0 1 32 0"
+            stroke="#ffffff"
+            stroke-width="6"
+            stroke-linecap="round"
+            fill="none"
+          ></path></g
+      ></g>
+      <g style="transform: {{ r.pad }}"
+        ><rect
+          x="136"
+          y="272"
+          width="228"
+          height="72"
+          rx="26"
+          fill="#ffffff"
+          stroke="#c9dfd1"
+          stroke-width="4"
+        ></rect
+        ><path d="M162 292 h176 M162 308 h176" stroke="#c9dfd1" stroke-width="4" stroke-dasharray="9 8"></path
+        ><ellipse
+          class="slow"
+          style="transform: {{ r.spot }}"
+          cx="250"
+          cy="334"
+          rx="70"
+          ry="13"
+          fill="#b3261e"
+        ></ellipse
+      ></g>
+      <g
+        style="opacity: {{ r.lab }}"
+        font-family="var(--display)"
+        font-weight="500"
+        font-size="25"
+        fill="#ffffff"
+        ><path
+          d="M382 176 L432 128 M296 262 L440 214 M400 330 L452 346"
+          stroke="#ffffff"
+          stroke-width="4"
+          stroke-linecap="round"
+        ></path
+        ><rect x="426" y="92" width="118" height="42" rx="21" fill="#0f2219"></rect
+        ><text x="485" y="121" text-anchor="middle">[[enamel]]</text
+        ><rect x="434" y="190" width="96" height="42" rx="21" fill="#0f2219"></rect
+        ><text x="482" y="219" text-anchor="middle">[[nerve]]</text
+        ><rect x="446" y="328" width="78" height="42" rx="21" fill="#0f2219"></rect
+        ><text x="485" y="357" text-anchor="middle">[[gum]]</text></g
+      >
+      <g style="opacity: {{ r.shine }}" fill="#ffffff"
+        ><path class="pulse" d="M88 60 q4 26 30 30 q-26 4 -30 30 q-4 -26 -30 -30 q26 -4 30 -30z"></path
+        ><path
+          class="pulse"
+          style="animation-delay: -0.7s"
+          d="M418 48 q3 20 23 23 q-20 3 -23 23 q-3 -20 -23 -23 q20 -3 23 -23z"
+        ></path
+      ></g> </g></g
+></g>

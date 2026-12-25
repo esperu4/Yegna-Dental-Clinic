@@ -91,8 +91,8 @@ export const devices = sqliteTable(
 );
 
 /**
- * Server-side PIN rate limit (PRD §8, §18), counted atomically per key (a name, an IP, all
- * enrolments, setup). Each attempt is counted before the PIN is checked; reaching the limit
+ * Server-side PIN rate limit (PRD §8, §18), counted atomically per key (a phone, a network, a
+ * person's PIN, setup). Each attempt is counted before the PIN or code is checked; reaching the limit
  * locks the key, and each further lockout doubles in length. Not synced.
  * See apps/api/src/lib/rateLimit.ts and docs/adr/0005-first-doctor-setup-code.md.
  */
@@ -125,21 +125,40 @@ export const telegramLinkCodes = sqliteTable(
 );
 
 /**
- * One-time invite links (`#/join/<token>`): a Staff member, or anyone on a new phone, chooses their
- * own PIN. Only the token's hash is kept; a new invite replaces the person's older ones.
+ * People on their way in (ADR 0014): one row per person, so a newer code replaces the older one.
+ * open code (`secret_hash` null) → used, waiting for the Doctor (`secret_hash` set) → the Doctor
+ * said yes (`approved_at` set) → row deleted when the PIN is chosen. "No" deletes the row.
  */
-export const invites = sqliteTable(
-  'invites',
-  {
-    tokenHash: text('token_hash').primaryKey(),
-    userId: text('user_id')
-      .notNull()
-      .references(() => users.id),
-    expiresAt: integer('expires_at').notNull(),
-    createdAt: integer('created_at').notNull(),
-  },
-  (t) => [index('invites_user_idx').on(t.userId)],
-);
+export const joins = sqliteTable('joins', {
+  id: id(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => users.id),
+  /** SHA-256 of the 6 numbers. Short-lived; the limits on wrong codes are the protection. */
+  codeHash: text('code_hash').notNull().unique(),
+  /** SHA-256 of the waiting phone's own random secret. */
+  secretHash: text('secret_hash').unique(),
+  /** Kind of phone, from a fixed list ("Android"). */
+  device: text('device'),
+  usedAt: integer('used_at'),
+  approvedAt: integer('approved_at'),
+  /** The row is dead after this, whatever its state. */
+  expiresAt: integer('expires_at').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+/** The Doctor's paper code (ADR 0014): one per Doctor, salted hash only, deleted when used. */
+export const recoveryCodes = sqliteTable('recovery_codes', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  codeHash: text('code_hash').notNull(),
+  codeSalt: text('code_salt').notNull(),
+  createdAt: integer('created_at').notNull(),
+  /** When the Doctor tapped "I wrote it down"; until then the app keeps asking. */
+  writtenAt: integer('written_at'),
+});
 
 export const patients = sqliteTable(
   'patients',

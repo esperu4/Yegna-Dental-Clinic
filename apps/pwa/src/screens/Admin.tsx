@@ -1,17 +1,23 @@
-/** Doctor-only: Staff accounts and Phones (PRD §9: users, devices, revoke). */
-import { useEffect, useState } from 'preact/hooks';
-import { type DeviceInfo, type Invite, uuidv7 } from '@yegna/shared/client';
+/** Doctor-only: the crew (ADR 0014) and Phones (PRD §9: users, devices, revoke). */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { type DeviceInfo, JOIN_CODE_TTL_MS, type JoinCode, uuidv7 } from '@yegna/shared/client';
+import { utcToLocal } from '@yegna/time';
+import { CodeDigits, Dots, Step } from '../components/door.tsx';
+import { Icon } from '../components/icons.tsx';
 import { Field, Screen, errorText, useAction } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
-import { formatInstant } from '../lib/format.ts';
+import { doorWatch } from '../lib/door.ts';
+import { formatDate, formatInstant, initialOf } from '../lib/format.ts';
 import { back } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
 
-interface UserRow {
+interface Person {
   id: string;
   name: string;
   role: 'doctor' | 'staff';
   disabledAt: number | null;
+  /** When they last joined on a phone that is still in; null before that. */
+  joinedAt: number | null;
   telegramLinked: boolean;
 }
 
@@ -29,165 +35,379 @@ function useList<T>(path: string) {
   return { items, error, reload };
 }
 
-/** The link a person opens to choose their own PIN (Welcome → JoinForm). */
-function inviteUrl(token: string): string {
-  return `${location.origin}${location.pathname}#/join/${token}`;
-}
+/** Joined this long ago is still "just now". */
+const JUST_NOW_MS = 10 * 60_000;
+const TOAST_MS = 6_000;
 
-/**
- * A fresh invite: QR code to scan from the Doctor's screen, or the link sent by Telegram, the
- * phone's share sheet, or copied. The QR library loads only here.
- */
-function InviteCard(props: { name: string; token: string; doctor: boolean; onClose: () => void }) {
-  const url = inviteUrl(props.token);
-  const [qr, setQr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+type View =
+  { at: 'list' } | { at: 'add' } | { at: 'code'; person: { id: string; name: string }; code: JoinCode };
+
+/** "Your crew" (ADR 0014): the Doctor alone adds, lets in and removes people. */
+export function Crew() {
+  const { items, error: loadError, reload } = useList<Person>('/admin/users');
+  const [view, setView] = useState<View>({ at: 'list' });
+  const [open, setOpen] = useState<Person | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const action = useAction();
+  const answers = doorWatch.answered.value;
+
+  // Someone was just let in: they choose a PIN now, and then count as joined.
   useEffect(() => {
-    void import('uqr').then(({ renderSVG }) => setQr(renderSVG(url, { border: 2 })));
-  }, [url]);
-  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+    if (answers.length) void reload();
+  }, [answers.length]);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const getCode = (person: { id: string; name: string }) =>
+    action.run(async () => {
+      const code = await session.authed<JoinCode>(`/admin/users/${person.id}/code`, { method: 'POST' });
+      setOpen(null);
+      setView({ at: 'code', person, code });
+    });
+  const toList = () => {
+    action.setError(null);
+    setView({ at: 'list' });
+    void reload();
+  };
+
+  if (view.at === 'add')
+    return (
+      <AddPerson
+        back={toList}
+        busy={action.busy}
+        error={action.error}
+        setError={action.setError}
+        onName={(person) =>
+          void action.run(async () => {
+            await session.authed('/admin/users', { body: person });
+            const code = await session.authed<JoinCode>(`/admin/users/${person.id}/code`, { method: 'POST' });
+            setView({ at: 'code', person, code });
+          })
+        }
+      />
+    );
+  if (view.at === 'code')
+    return (
+      <CodeView
+        key={view.code.id}
+        name={view.person.name}
+        code={view.code}
+        busy={action.busy}
+        error={action.error}
+        onNew={() => void getCode(view.person)}
+        back={toList}
+      />
+    );
+
+  const people = (items ?? []).filter((u) => !u.disabledAt);
+  const doctor = people.find((u) => u.role === 'doctor');
+  const crew = people.filter((u) => u.role !== 'doctor');
+  const letIn = new Set(answers.filter((x) => x.yes).map((x) => x.userId));
+  const joined = (u: Person): string => {
+    if (letIn.has(u.id) || (u.joinedAt && Date.now() - u.joinedAt < JUST_NOW_MS)) return t('crew.joinedNow');
+    return u.joinedAt
+      ? t('crew.joined', { date: formatDate(utcToLocal(u.joinedAt).date) })
+      : t('crew.notJoined');
+  };
+  const error = action.error ?? loadError;
   return (
-    <section class="invite-card" aria-label={t('invite.title', { name: props.name })}>
-      <h2>{t('invite.title', { name: props.name })}</h2>
-      <p class="muted">{props.doctor ? t('invite.doctorBody') : t('invite.body', { name: props.name })}</p>
-      {qr ? <div class="invite-qr" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
-      {/* A Doctor's link opens the Doctor's account: scanned from this screen only, never sent. */}
-      {props.doctor ? null : (
-        <div class="actions">
-          {canShare ? (
+    <Screen title={t('crew.title')} back={back}>
+      {error && !open ? (
+        <p class="banner error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <ul class="crew">
+        {doctor ? (
+          <li class="crew-card">
+            <Face name={doctor.name} />
+            <span class="crew-who">
+              <strong>{doctor.name}</strong>
+              <span class="muted small">{t('crew.you')}</span>
+            </span>
+          </li>
+        ) : null}
+        {crew.map((u) => (
+          <li key={u.id}>
             <button
               type="button"
-              class="primary"
-              onClick={() => void navigator.share({ title: t('app.name'), url }).catch(() => undefined)}
+              class="crew-card"
+              onClick={() => {
+                action.setError(null);
+                setOpen(u);
+              }}
             >
-              {t('invite.share')}
-            </button>
-          ) : null}
-          <a
-            class="button"
-            href={`https://t.me/share/url?url=${encodeURIComponent(url)}`}
-            target="_blank"
-            rel="noopener"
-          >
-            {t('invite.telegram')}
-          </a>
-          <button
-            type="button"
-            onClick={() =>
-              void navigator.clipboard?.writeText(url).then(
-                () => setCopied(true),
-                () => undefined,
-              )
-            }
-          >
-            {copied ? t('invite.copied') : t('invite.copy')}
-          </button>
-        </div>
-      )}
-      {props.doctor ? null : <input class="invite-url" readOnly value={url} aria-label={t('invite.copy')} />}
-      <button type="button" class="link" onClick={props.onClose}>
-        {t('common.close')}
-      </button>
-    </section>
-  );
-}
-
-export function Users() {
-  const { items, error: loadError, reload } = useList<UserRow>('/admin/users');
-  const [name, setName] = useState('');
-  const [invite, setInvite] = useState<{ name: string; token: string; doctor: boolean } | null>(null);
-  const { busy, error, setError, run } = useAction();
-
-  function add(e: Event) {
-    e.preventDefault();
-    if (!name.trim()) return setError(t('error.required'));
-    void run(async () => {
-      const res = await session.authed<{ invite?: Invite }>('/admin/users', {
-        body: { id: uuidv7(), name },
-      });
-      if (res.invite) setInvite({ name: name.trim(), token: res.invite.token, doctor: false });
-      setName('');
-      await reload();
-    });
-  }
-
-  function patch(id: string, body: object) {
-    void run(async () => {
-      await session.authed(`/admin/users/${id}`, { method: 'PATCH', body });
-      await reload();
-    });
-  }
-
-  function unlinkTelegram(u: UserRow) {
-    if (!confirm(t('users.unlinkTelegram.confirm', { name: u.name }))) return;
-    void run(async () => {
-      await session.authed(`/admin/users/${u.id}/telegram/unlink`, { method: 'POST' });
-      await reload();
-    });
-  }
-
-  /** A new phone or a forgotten PIN: a fresh link, where they choose a new PIN. */
-  function reinvite(u: UserRow) {
-    void run(async () => {
-      const res = await session.authed<Invite>(`/admin/users/${u.id}/invite`, { method: 'POST' });
-      setInvite({ name: u.name, token: res.token, doctor: u.role === 'doctor' });
-    });
-  }
-
-  return (
-    <Screen title={t('settings.users')} back={back}>
-      {invite ? <InviteCard {...invite} onClose={() => setInvite(null)} /> : null}
-      <form onSubmit={add} class="stack card">
-        <h2 class="step-title">{t('invite.addStaff')}</h2>
-        <p class="muted small">{t('invite.nameOnly')}</p>
-        <Field label={t('users.field.name')} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-        <button type="submit" class="primary" disabled={busy}>
-          {t('users.add')}
-        </button>
-      </form>
-      {error || loadError ? <p class="banner error">{error ?? loadError}</p> : null}
-      <ul class="list">
-        {(items ?? []).map((u) => (
-          <li key={u.id}>
-            <div>
-              <strong>{u.name}</strong>
-              <span class="muted">
-                {' '}
-                · {t(u.role === 'doctor' ? 'users.role.doctor' : 'users.role.staff')}
-                {u.disabledAt ? ` · ${t('users.disabled')}` : ''}
-                {u.telegramLinked ? ` · ${t('users.telegramLinked')}` : ''}
+              <Face name={u.name} />
+              <span class="crew-who">
+                <strong>{u.name}</strong>
+                <span class="muted small">{joined(u)}</span>
               </span>
-            </div>
-            {u.telegramLinked && u.id !== session.current.value?.user.id ? (
-              <div class="actions">
-                <button type="button" disabled={busy} onClick={() => unlinkTelegram(u)}>
-                  {t('users.unlinkTelegram')}
-                </button>
-              </div>
-            ) : null}
-            {u.disabledAt ? null : (
-              <div class="actions">
-                <button type="button" disabled={busy} onClick={() => reinvite(u)}>
-                  {t('invite.newPhone')}
-                </button>
-                {u.role === 'staff' ? (
-                  <button type="button" disabled={busy} onClick={() => patch(u.id, { disabled: true })}>
-                    {t('users.disable')}
-                  </button>
-                ) : null}
-              </div>
-            )}
-            {u.disabledAt && u.role === 'staff' ? (
-              <div class="actions">
-                <button type="button" disabled={busy} onClick={() => patch(u.id, { disabled: false })}>
-                  {t('users.enable')}
-                </button>
-              </div>
-            ) : null}
+              <Icon name={letIn.has(u.id) ? 'check' : 'forward'} size={letIn.has(u.id) ? 22 : 18} />
+            </button>
           </li>
         ))}
       </ul>
+      <p class="toast-place" role="status">
+        {toast ? (
+          <span class="toast">
+            <Icon name="check" size={18} />
+            {toast}
+          </span>
+        ) : null}
+      </p>
+      {items && !crew.length && !toast ? <p class="muted center crew-empty">{t('crew.empty')}</p> : null}
+      <button
+        type="button"
+        class="primary crew-add"
+        onClick={() => {
+          action.setError(null);
+          setToast(null);
+          setView({ at: 'add' });
+        }}
+      >
+        <Icon name="plus" />
+        {t('crew.add')}
+      </button>
+      {open ? (
+        <PersonSheet
+          person={open}
+          busy={action.busy}
+          error={action.error}
+          onClose={() => setOpen(null)}
+          onCode={() => void getCode(open)}
+          onUnlink={() =>
+            void action.run(async () => {
+              await session.authed(`/admin/users/${open.id}/telegram/unlink`, { method: 'POST' });
+              setOpen(null);
+              await reload();
+            })
+          }
+          onRemove={() =>
+            void action.run(async () => {
+              await session.authed(`/admin/users/${open.id}`, { method: 'PATCH', body: { disabled: true } });
+              setToast(t('crew.out', { name: open.name }));
+              setOpen(null);
+              await reload();
+            })
+          }
+        />
+      ) : null}
     </Screen>
+  );
+}
+
+function Face(props: { name: string }) {
+  return (
+    <span class="avatar" aria-hidden="true">
+      {initialOf(props.name)}
+    </span>
+  );
+}
+
+function AddPerson(props: {
+  back: () => void;
+  busy: boolean;
+  error: string | null;
+  setError: (e: string | null) => void;
+  onName: (person: { id: string; name: string }) => void;
+}) {
+  const [name, setName] = useState('');
+  // The same id if the answer got lost and the button is touched again: one person, not two.
+  const [id] = useState(() => uuidv7());
+  return (
+    <Step
+      title={t('crew.add')}
+      back={props.back}
+      foot={
+        <button type="submit" form="add-person" class="primary" disabled={props.busy}>
+          {props.busy ? t('common.loading') : t('crew.getCode')}
+        </button>
+      }
+    >
+      <form
+        id="add-person"
+        class="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) return props.setError(t('error.required'));
+          props.onName({ id, name: name.trim() });
+        }}
+      >
+        <Field
+          label={t('crew.theirName')}
+          value={name}
+          maxLength={80}
+          autoComplete="off"
+          autoFocus
+          onInput={(e) => setName(e.currentTarget.value)}
+        />
+        {props.error ? (
+          <p class="banner error" role="alert">
+            {props.error}
+          </p>
+        ) : null}
+        <ul class="can">
+          <li>
+            <Icon name="check" />
+            {t('crew.can')}
+          </li>
+          <li class="muted">
+            <Icon name="lock" />
+            {t('crew.cannot')}
+          </li>
+        </ul>
+      </form>
+    </Step>
+  );
+}
+
+/**
+ * One person's code: the numbers, how much time is left, and the same as a QR code. "Is this Hana?"
+ * comes over this screen (DoorGate) and leads back to the list. The QR library loads only here.
+ */
+function CodeView(props: {
+  name: string;
+  code: JoinCode;
+  busy: boolean;
+  error: string | null;
+  onNew: () => void;
+  back: () => void;
+}) {
+  const { name, code } = props;
+  const [qr, setQr] = useState<string | null>(null);
+  const [dead, setDead] = useState(false);
+  const [listed, setListed] = useState(false);
+  const door = doorWatch.door.value;
+  const isOpen = door?.open.includes(code.id) ?? false;
+  const isWaiting = door?.waiting.some((w) => w.id === code.id) ?? false;
+  const answer = doorWatch.answered.value.find((x) => x.id === code.id);
+
+  useEffect(() => {
+    // After `#`, so the numbers never reach any server's address log.
+    const url = `${location.origin}${location.pathname}#/join/${code.code}`;
+    void import('uqr').then(({ renderSVG }) => setQr(renderSVG(url, { border: 2 })));
+    void doorWatch.check();
+    // Counted from now, not from the clock's time: many phones' clocks are wrong by more than that.
+    const timer = setTimeout(() => setDead(true), JOIN_CODE_TTL_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => (dead ? undefined : doorWatch.watchCode()), [dead]);
+  useEffect(() => {
+    if (answer) props.back();
+    else if (isOpen || isWaiting) setListed(true);
+    // Gone from the server's list without an answer: someone's wrong guesses cancelled it.
+    else if (listed) setDead(true);
+  }, [answer, isOpen, isWaiting]);
+
+  return (
+    <Step title={t('crew.codeTitle', { name })} back={props.back}>
+      {dead ? (
+        <>
+          <p class="banner warn" role="status">
+            {t('crew.codeDead')}
+          </p>
+          <button type="button" class="primary" disabled={props.busy} onClick={props.onNew}>
+            {t('crew.newCode')}
+          </button>
+        </>
+      ) : (
+        <>
+          <p class="code-big">
+            <span class="visually-hidden">{code.code.split('').join(' ')}</span>
+            <CodeDigits code={code.code} />
+          </p>
+          <span class="time-left" aria-hidden="true">
+            <i style={{ animationDuration: `${JOIN_CODE_TTL_MS}ms` }} />
+          </span>
+          <p class="center muted">{t('crew.codeOnce')}</p>
+          {qr ? <div class="code-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: qr }} /> : null}
+          <p class="center">{t('crew.codeHow', { name })}</p>
+          <p class="waiting-for" role="status">
+            <Dots />
+            {t('crew.waitingFor', { name })}
+          </p>
+        </>
+      )}
+      {props.error ? (
+        <p class="banner error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
+    </Step>
+  );
+}
+
+function PersonSheet(props: {
+  person: Person;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onCode: () => void;
+  onUnlink: () => void;
+  onRemove: () => void;
+}) {
+  const { name, joinedAt, telegramLinked } = props.person;
+  const [removing, setRemoving] = useState(false);
+  const title = removing ? t('crew.removeTitle', { name }) : name;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), [removing]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
+      <section class="sheet stack crew-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <h2 class="step-title" ref={heading} tabIndex={-1}>
+          {title}
+        </h2>
+        {removing ? (
+          <>
+            <p>{t('crew.removeBody', { name })}</p>
+            <button type="button" class="danger-fill" disabled={props.busy} onClick={props.onRemove}>
+              {t('crew.removeYes', { name })}
+            </button>
+            <button type="button" class="link" disabled={props.busy} onClick={props.onClose}>
+              {t('crew.removeNo', { name })}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" class="secondary" disabled={props.busy} onClick={props.onCode}>
+              <Icon name="device" />
+              {joinedAt ? t('crew.newPhone', { name }) : t('crew.getCode')}
+            </button>
+            {telegramLinked ? (
+              <button
+                type="button"
+                disabled={props.busy}
+                onClick={() => {
+                  if (confirm(t('users.unlinkTelegram.confirm', { name }))) props.onUnlink();
+                }}
+              >
+                {t('users.unlinkTelegram')}
+              </button>
+            ) : null}
+            <button type="button" class="danger-fill" disabled={props.busy} onClick={() => setRemoving(true)}>
+              <Icon name="exit" />
+              {t('crew.remove')}
+            </button>
+            <button type="button" class="link" onClick={props.onClose}>
+              {t('common.close')}
+            </button>
+          </>
+        )}
+        {props.error ? (
+          <p class="banner error" role="alert">
+            {props.error}
+          </p>
+        ) : null}
+      </section>
+    </div>
   );
 }
 

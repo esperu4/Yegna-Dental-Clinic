@@ -1,0 +1,22 @@
+---
+/**
+ * The living part of a page: "For me", "For my child" or just "Find us" (src/story). It arrives as
+ * finished HTML; the script only keeps it moving and answers taps.
+ */
+import type { Locale } from '../lib/site';
+import { type Part, story } from '../story/story';
+
+interface Props {
+  locale: Locale;
+  part: Part;
+  heading: string;
+}
+const { locale, part, heading } = Astro.props;
+const { html, json } = story(locale, part, heading);
+---
+
+<Fragment set:html={html} />
+<script type="application/json" id="story" is:inline set:html={json} />
+<script>
+  import '../scripts/story.ts';
+</script>

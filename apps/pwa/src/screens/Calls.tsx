@@ -5,10 +5,11 @@
  */
 import type { CallItem, CallOutcome, CallReason } from '@yegna/shared/client';
 import { utcToLocal } from '@yegna/time';
-import { Screen, useAction } from '../components/ui.tsx';
+import { EmptyState, Screen, useAction } from '../components/ui.tsx';
+import { Icon, type IconName } from '../components/icons.tsx';
 import { t } from '../i18n/index.ts';
 import { useCallList } from '../lib/dayData.ts';
-import { formatDate, formatInstant, formatPhone, formatTime } from '../lib/format.ts';
+import { formatInstant, formatPhone, formatShortDate, formatTime, initialOf } from '../lib/format.ts';
 import { sync } from '../lib/sync.ts';
 
 export function Calls() {
@@ -51,23 +52,28 @@ export function Calls() {
 
   return (
     <Screen title={t('calls.title')}>
-      {items.length === 0 ? <p class="empty-state">{t('calls.empty')}</p> : null}
+      {items.length === 0 ? <EmptyState>{t('calls.empty')}</EmptyState> : null}
       <ul class="list">
         {items.map((item) => {
           const { booking, patient, reasons } = item;
           const { date, minutes } = utcToLocal(booking.startAt);
           return (
             <li class="stack call-card">
-              <span>
-                <strong>{patient?.name ?? '…'}</strong>
-                <span class="muted small">
-                  {' '}
-                  · {formatDate(date)} {formatTime(minutes)}
+              <span class="person">
+                <span class="avatar" aria-hidden="true">
+                  {initialOf(patient?.name)}
+                </span>
+                <span class="grow">
+                  <strong>{patient?.name ?? '…'}</strong>
+                  <span class="muted small">
+                    {formatShortDate(date, utcToLocal(Date.now()).date)} · {formatTime(minutes)}
+                  </span>
                 </span>
               </span>
               {reasons.map((reason) => (
-                <span class="small">
-                  {REASON_ICONS[reason]} {t(`calls.${reason}`)}
+                <span class="small call-reason">
+                  <Icon name={REASON_ICONS[reason]} size={18} />
+                  {t(`calls.${reason}`)}
                 </span>
               ))}
               {booking.callTriedAt ? (
@@ -77,6 +83,7 @@ export function Calls() {
               ) : null}
               {patient ? (
                 <a class="button primary call-now" href={`tel:${patient.phoneE164}`}>
+                  <Icon name="call" />
                   {t('action.call')} {formatPhone(patient.phoneE164)}
                 </a>
               ) : null}
@@ -106,9 +113,9 @@ export function Calls() {
 
 const REQUEST_REASONS: ReadonlySet<CallReason> = new Set(['rescheduleRequest', 'cancelRequest']);
 
-const REASON_ICONS: Record<CallReason, string> = {
-  noTelegram: '📵',
-  unapproved: '⏳',
-  rescheduleRequest: '🔁',
-  cancelRequest: '❌',
+const REASON_ICONS: Record<CallReason, IconName> = {
+  noTelegram: 'phoneOff',
+  unapproved: 'clock',
+  rescheduleRequest: 'move',
+  cancelRequest: 'close',
 };

@@ -11,7 +11,7 @@ import {
   toEtTime,
   utcToLocal,
 } from '@yegna/time';
-import { calendarPref, locale } from '../i18n/index.ts';
+import { calendarPref, locale, t } from '../i18n/index.ts';
 
 export function formatDate(localDate: string): string {
   if (calendarPref.value === 'ethiopian')
@@ -71,4 +71,20 @@ export function formatPhone(e164: string | undefined): string {
 export function initialOf(name: string | undefined): string {
   const bare = (name ?? '').trim().replace(/^(dr\.?|doctor|ዶ\/ር|ዶክተር)\s+/i, '');
   return (bare || name || '·').trim().charAt(0).toUpperCase();
+}
+
+/** A date without the year when it is this year: "Thursday · Tahsas 15" fits one line on a small phone. */
+export function formatShortDate(localDate: string, today: string): string {
+  const full = formatDate(localDate);
+  if (calendarPref.value !== 'ethiopian') return full;
+  const { year } = toEthiopian(parseIsoDate(localDate));
+  return year === toEthiopian(parseIsoDate(today)).year ? full.replace(`, ${year}`, '') : full;
+}
+
+/** A length of time as people say it: 45 → "45 min", 60 → "1 h", 90 → "1 h 30 min". */
+export function formatLength(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return t('common.minutes', { n: m });
+  return m ? t('common.hm', { h, m }) : t('common.h', { h });
 }

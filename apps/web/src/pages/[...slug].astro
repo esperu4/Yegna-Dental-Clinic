@@ -1,26 +1,11 @@
 ---
 /** All pages in both languages (PRD §15): Amharic at `/…/`, English at `/en/…/`. */
-import { getCollection, render } from 'astro:content';
-import { CLINIC, directionsUrl, displayPhone, telegramUrl } from '@yegna/shared';
-import { formatEtTime } from '@yegna/time';
+import { getCollection } from 'astro:content';
+import { CLINIC, displayPhone } from '@yegna/shared';
+import Story from '../components/Story.astro';
 import Base from '../layouts/Base.astro';
-import FindUs from '../components/FindUs.astro';
-import LiveStatus from '../components/LiveStatus.astro';
-import NeedPicker from '../components/NeedPicker.astro';
-import ServiceExplorer from '../components/ServiceExplorer.astro';
-import ToothDiagram from '../components/ToothDiagram.astro';
-import VisitSteps from '../components/VisitSteps.astro';
-import {
-  FAQ_GROUPS,
-  FAQ_GROUP_NAMES,
-  HERO_LINE,
-  type Locale,
-  type Page,
-  NAV,
-  TEXT,
-  TOOLS,
-  pathOf,
-} from '../lib/site';
+import { cardArt, cardDefs, leadArt } from '../story/story';
+import { FAQ_GROUPS, FAQ_GROUP_NAMES, type Locale, type Page, TEXT, pathOf } from '../lib/site';
 
 export async function getStaticPaths() {
   const entries = await getCollection('pages');
@@ -32,25 +17,9 @@ export async function getStaticPaths() {
 }
 
 const { entry, locale, page } = Astro.props;
-const { Content } = await render(entry);
 const data = entry.data;
 const phone = CLINIC.phones[0];
-const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
-const { opens, closes } = CLINIC.openingHours;
-const etHours = `${formatEtTime(toMinutes(opens), locale)} – ${formatEtTime(toMinutes(closes), locale)}`;
-const clockHours = `${opens} – ${closes}`;
-const withDiagram = page === 'home' || page === 'services';
-const telegram = telegramUrl();
-const line = HERO_LINE[locale];
-const words = data.heading.split(' ');
 const faqs = data.faqs ?? [];
-/** Line icons for the hero's tools (24 × 24). */
-const TOOL_ICONS = {
-  mirror: 'M15 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10ZM11.5 12.5 3 21',
-  brush: 'M3 17h13M16 17l5-5M6 17v-4M9 17v-4M12 17v-4',
-  probe: 'M3 21 15 9c2-2 5-2 5 1 0 2-2 3-3 2',
-  floss: 'M5 6h10v12H5zM15 9c3 0 5 2 5 5v7M8 10h4M8 14h4',
-} as const;
 const faqLd = faqs.length
   ? {
       '@context': 'https://schema.org',
@@ -62,171 +31,84 @@ const faqLd = faqs.length
       })),
     }
   : undefined;
+/** These four play as a story on the home page. */
+const PLAYED = ['cleaning', 'fillings', 'rootcanal', 'extraction'];
 ---
 
 <Base locale={locale} page={page} title={data.title} description={data.description} jsonLd={faqLd}>
-  <section
-    class:list={['opening', { 'with-diagram': withDiagram || page === 'contact', home: page === 'home' }]}
-  >
-    <div class="opening-text">
-      <h1>
-        {
-          words.map((w, i) => (
-            <>
-              <span class="w" style={`--i:${i}`}>
-                {w}
-              </span>{' '}
-            </>
-          ))
-        }
-      </h1>
-      {
-        page === 'home' ? (
-          <p class="live-line">
-            <span class="visually-hidden">
-              {line.before}
-              {line.words.join(', ')}
-              {line.after}
-            </span>
-            <span aria-hidden="true">
-              {line.before}
-              <span class="rot">
-                {line.words.map((w, i) => (
-                  <span style={`--i:${i}`}>{w}</span>
-                ))}
-              </span>
-              {line.after}
-            </span>
-          </p>
-        ) : null
-      }
-      <p class="lead">{data.lead}</p>
-      <p class="actions">
-        <a class="button primary" href={`tel:${phone}`}>
-          <span>{TEXT.callLong[locale]}</span>
-          <span class="button-num">{displayPhone(phone)}</span>
-        </a>
-        {
-          telegram ? (
-            <a class="button" href={telegram} rel="noopener">
-              {TEXT.telegram[locale]}
-            </a>
-          ) : null
-        }
-      </p>
-      {page === 'home' ? <LiveStatus locale={locale} clock /> : null}
-    </div>
-    {
-      withDiagram ? (
-        <div class="diagram-wrap">
-          <ToothDiagram locale={locale} />
-          <div class="tools" role="group" aria-label={TEXT.tools[locale]} hidden>
-            <span class="tools-label">{TEXT.tools[locale]}</span>
-            {TOOLS.map((tool) => (
-              <button type="button" class="tool-btn" data-tool={tool.id} aria-pressed="false">
-                <svg class="tool-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                  <path d={TOOL_ICONS[tool.id]} />
-                </svg>
-                {tool.name[locale]}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null
-    }
-    {page === 'contact' ? <FindUs locale={locale} /> : null}
-  </section>
+  {page === 'home' ? <Story locale={locale} part="me" heading={data.heading} /> : null}
+  {page === 'child' ? <Story locale={locale} part="kid" heading={data.heading} /> : null}
 
   {
-    page === 'home' || page === 'contact' ? (
-      <section class="visit reveal" aria-label={TEXT.visit[locale]}>
+    page === 'services' || page === 'faq' ? (
+      <section class="lead-band">
         <div>
-          <h2>{TEXT.hours[locale]}</h2>
-          <p>{TEXT.days[locale]}</p>
-          <p class="big">{etHours}</p>
-          <p class="small">
-            {TEXT.clock[locale]} {clockHours}
-          </p>
+          <h1>{data.heading}</h1>
+          <p>{data.lead}</p>
         </div>
-        <div>
-          <h2>{TEXT.address[locale]}</h2>
-          <p>{CLINIC.address[locale]}</p>
-          <p>
-            <a href={directionsUrl()} rel="noopener">
-              {TEXT.directions[locale]}
-            </a>
-          </p>
-        </div>
-        <div>
-          <h2>{TEXT.phone[locale]}</h2>
-          {CLINIC.phones.map((p) => (
-            <p class="big">
-              <a href={`tel:${p}`}>{displayPhone(p)}</a>
-            </p>
-          ))}
-          <p class="small">{TEXT.byPhone[locale]}</p>
-        </div>
+        <div class="lead-art" set:html={leadArt(page)} />
       </section>
     ) : null
   }
 
-  {page === 'home' || page === 'services' ? <ServiceExplorer locale={locale} /> : null}
-
-  {page === 'home' ? <NeedPicker locale={locale} /> : null}
+  {page === 'contact' ? <Story locale={locale} part="find" heading={data.heading} /> : null}
 
   {
     page === 'services' ? (
-      <section class="services reveal" aria-label={TEXT.ourServices[locale]}>
-        <h2>{TEXT.ourServices[locale]}</h2>
-        <dl>
-          {CLINIC.services.map((s) => (
-            <div>
-              <dt>{s.name[locale]}</dt>
-              <dd>{s.about[locale]}</dd>
-            </div>
+      <section class="band">
+        <Fragment set:html={cardDefs} />
+        <label class="hold">
+          <input type="checkbox" />
+          {TEXT.hold[locale]}
+        </label>
+        <ul class="cards">
+          {CLINIC.services.map((s, i) => (
+            <li id={s.id}>
+              <div class="card-art" style={`--d: ${(i * -1.7) % 6.5}s`} set:html={cardArt(s.id)} />
+              <h2>{s.name[locale]}</h2>
+              <p>{s.about[locale]}</p>
+              {PLAYED.includes(s.id) ? (
+                <a href={`${pathOf(locale, 'home')}#chair`}>{TEXT.watch[locale]}</a>
+              ) : null}
+              {s.id === 'kids' ? <a href={pathOf(locale, 'child')}>{TEXT.watch[locale]}</a> : null}
+            </li>
           ))}
-          <div>
-            <dt>{TEXT.more[locale]}</dt>
-            <dd>{TEXT.moreAbout[locale]}</dd>
-          </div>
-        </dl>
+          <li class="mint-card">
+            <h2>{TEXT.more[locale]}</h2>
+            <p>{TEXT.moreAbout[locale]}</p>
+            <a href={`tel:${phone}`}>{displayPhone(phone)}</a>
+          </li>
+        </ul>
         <p class="note">{TEXT.noPrices[locale]}</p>
       </section>
     ) : null
   }
 
-  <section class="prose">
-    <Content />
-  </section>
-
-  {page === 'home' ? <VisitSteps locale={locale} /> : null}
-
-  {
-    page === 'home' ? (
-      <p class="more-links reveal">
-        <a href={pathOf(locale, 'services')}>{TEXT.allServices[locale]} →</a>
-        <a href={pathOf(locale, 'faq')}>{TEXT.faqMore[locale]} →</a>
-      </p>
-    ) : null
-  }
-
   {
     faqs.length ? (
-      <div class="faq">
+      <section class="band faq">
         {FAQ_GROUPS.filter((g) => faqs.some((f) => (f.group ?? 'booking') === g)).map((g) => (
-          <section class="faq-group reveal" aria-labelledby={`faq-${g}`}>
-            <h2 id={`faq-${g}`}>{FAQ_GROUP_NAMES[g][locale]}</h2>
-            {faqs
-              .filter((f) => (f.group ?? 'booking') === g)
-              .map((f) => (
-                <details>
-                  <summary>{f.q}</summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-          </section>
+          <div class="faq-group">
+            <h2>{FAQ_GROUP_NAMES[g][locale]}</h2>
+            <div>
+              {faqs
+                .filter((f) => (f.group ?? 'booking') === g)
+                .map((f) => (
+                  <details>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+            </div>
+          </div>
         ))}
-      </div>
+        <p class="ask-us">
+          <strong>{TEXT.stillAsk[locale]}</strong>
+          <a class="button" href={`tel:${phone}`}>
+            {TEXT.callLong[locale]} <span class="num">{displayPhone(phone)}</span>
+          </a>
+        </p>
+      </section>
     ) : null
   }
 </Base>

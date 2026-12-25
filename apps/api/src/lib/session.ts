@@ -20,7 +20,7 @@ export const requireDevice = createMiddleware<AppEnv>(async (c, next) => {
     .where(eq(devices.tokenHash, await sha256Hex(match[1]!)))
     .get();
   if (!row) return fail(c, 401, 'unauthorized');
-  // `revoked` tells the device to wipe itself and return to enrolment (PRD §7.9).
+  // `revoked` tells the device to wipe itself and show the code screen (PRD §7.9).
   if (row.device.revokedAt || row.user.disabledAt || row.user.deletedAt) return fail(c, 401, 'revoked');
 
   const now = Date.now();

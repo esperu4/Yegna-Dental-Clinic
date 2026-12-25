@@ -20,7 +20,17 @@ import { exportTables, weeklyCsvFiles } from '../src/jobs/backup.ts';
 import { runHourly } from '../src/jobs/dispatch.ts';
 import { getDb } from '../src/lib/db.ts';
 import type { Notifier, OutgoingDocument, OutgoingMessage } from '../src/notify/notifier.ts';
-import { type Call, caller, createTestEnv, resetDb, setupDoctor } from './helpers.ts';
+import {
+  type Call,
+  caller,
+  createTestEnv,
+  resetDb,
+  setupDoctor,
+  addStaff,
+  getCode,
+  joinStaff,
+  newPhone,
+} from './helpers.ts';
 
 const KEY = btoa(String.fromCharCode(...new Uint8Array(32).map((_, i) => i * 7)));
 const BACKUP = {
@@ -183,7 +193,7 @@ describe('export and restore (PRD §17 restore)', () => {
     // the default, every phone is signed out), a patient erased since is erased again.
     const patientId = tables.patients![0]!.id as string;
     const after = afterRestoreStatements(
-      { revokedDevices: [], erasedPatients: [patientId] },
+      { revokedDevices: [], erasedPatients: [patientId], recoveryCodes: null, removedUsers: [], chats: null },
       Date.now(),
       true,
     );
@@ -195,7 +205,10 @@ describe('export and restore (PRD §17 restore)', () => {
       .first<{ name: string; phone_e164: string; note: string | null; deleted_at: number | null }>();
     expect(erased).toMatchObject({ name: '', phone_e164: '', note: null });
     expect(erased!.deleted_at).toBeGreaterThan(0);
-    const signedOut = afterRestoreStatements({ revokedDevices: [], erasedPatients: [] }, Date.now());
+    const signedOut = afterRestoreStatements(
+      { revokedDevices: [], erasedPatients: [], recoveryCodes: null, removedUsers: [], chats: null },
+      Date.now(),
+    );
     await env.DB.batch(signedOut.map((s) => env.DB.prepare(s)));
     const live = await env.DB.prepare('SELECT count(*) AS n FROM devices WHERE revoked_at IS NULL').first<{
       n: number;
@@ -209,6 +222,101 @@ describe('export and restore (PRD §17 restore)', () => {
       body: { deviceId: doctor.deviceId, cursor: 0, ops: [] },
     });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('restoring across the change to codes (ADR 0014)', () => {
+  const tableInfo = async () => {
+    const rows = await env.DB.prepare(
+      "SELECT m.name AS t, p.name AS c FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' AND m.name NOT LIKE '_cf_%' AND m.name NOT LIKE 'd1_%'",
+    ).all<{ t: string; c: string }>();
+    const schema: Record<string, string[]> = {};
+    for (const r of rows.results) (schema[r.t] ??= []).push(r.c);
+    return schema;
+  };
+  const run = (statements: string[]) => env.DB.batch(statements.map((s) => env.DB.prepare(s)));
+  const paper = async () =>
+    (await call('POST', '/admin/paper-code', { token: doctor.token, body: { pin: '258014' } })).json
+      .code as string;
+
+  it('the newest paper code still lets the Doctor in after a restore; open codes are gone', async () => {
+    const older = await paper();
+    const hana = await addStaff(call, doctor.token, 'Hana');
+    await getCode(call, doctor.token, hana);
+    const data: BackupData = { format: FORMAT_VERSION, createdAt: 1, tables: await exportTables(env.DB) };
+    const newest = await paper();
+    const recoveryCodes = (await env.DB.prepare('SELECT * FROM recovery_codes').all()).results;
+    await run([
+      ...restoreStatements(data),
+      ...afterRestoreStatements(
+        { revokedDevices: [], erasedPatients: [], recoveryCodes, removedUsers: [], chats: null },
+        Date.now(),
+      ),
+    ]);
+    expect((await exportTables(env.DB)).joins).toEqual([]);
+    expect((await call('GET', '/me', { token: doctor.token })).json.error).toBe('revoked');
+    expect((await newPhone(call).recover(older)).status).toBe(401);
+    expect((await newPhone(call).recover(newest)).status).toBe(201);
+  });
+
+  it('a used paper code stays dead, and a removed person stays out', async () => {
+    const code = await paper();
+    const hana = await joinStaff(call, doctor.token, 'Hana');
+    const data: BackupData = { format: FORMAT_VERSION, createdAt: 1, tables: await exportTables(env.DB) };
+    expect((await newPhone(call).recover(code)).status).toBe(201);
+    await run([
+      ...restoreStatements(data),
+      ...afterRestoreStatements(
+        {
+          revokedDevices: [],
+          erasedPatients: [],
+          recoveryCodes: [],
+          removedUsers: [{ id: hana.user.id, disabledAt: 5 }],
+          chats: null,
+        },
+        Date.now(),
+        true,
+      ),
+    ]);
+    expect((await newPhone(call).recover(code)).status).toBe(401);
+    expect((await call('GET', '/me', { token: hana.token })).json.error).toBe('revoked');
+    expect((await call('GET', '/me', { token: doctor.token })).status).toBe(200);
+  });
+
+  it('a Telegram chat unlinked since the backup stays unlinked, a newer one stays', async () => {
+    const hana = await joinStaff(call, doctor.token, 'Hana');
+    const link = (id: string, chat: string | null) =>
+      env.DB.prepare('UPDATE users SET telegram_chat_id = ? WHERE id = ?').bind(chat, id).run();
+    await link(hana.user.id, '111');
+    const data: BackupData = { format: FORMAT_VERSION, createdAt: 1, tables: await exportTables(env.DB) };
+    await run([
+      ...restoreStatements(data),
+      ...afterRestoreStatements(
+        {
+          revokedDevices: [],
+          erasedPatients: [],
+          recoveryCodes: [],
+          removedUsers: [],
+          chats: { users: [{ id: doctor.user.id, telegram_chat_id: '111' }], patients: [] },
+        },
+        Date.now(),
+      ),
+    ]);
+    const rows = await env.DB.prepare('SELECT id FROM users WHERE telegram_chat_id IS NOT NULL').all();
+    expect(rows.results).toEqual([{ id: doctor.user.id }]);
+  });
+
+  it('a backup from before the change still fits', async () => {
+    const { joins: _j, recovery_codes: _r, ...tables } = await exportTables(env.DB);
+    const old: BackupData = {
+      format: FORMAT_VERSION,
+      createdAt: 1,
+      tables: { ...tables, invites: [{ token_hash: 'x', user_id: doctor.user.id }] },
+    };
+    expect(validateBackup(old, await tableInfo())).toMatchObject({ ok: true, problems: [] });
+    await paper();
+    await run(restoreStatements(old));
+    expect((await call('GET', '/me', { token: doctor.token })).status).toBe(200);
   });
 });
 

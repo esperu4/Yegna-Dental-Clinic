@@ -11,7 +11,7 @@ import {
 import { addDays, localDateOf, localToUtc, weekdayOf } from '@yegna/time';
 import { getDb } from '../src/lib/db.ts';
 import { pull } from '../src/sync/pull.ts';
-import { type Call, addStaff, caller, createTestEnv, resetDb, setupDoctor } from './helpers.ts';
+import { type Call, caller, createTestEnv, joinStaff, olderPhone, resetDb, setupDoctor } from './helpers.ts';
 
 let env: Env;
 let dispose: () => Promise<void>;
@@ -27,11 +27,7 @@ afterAll(() => dispose());
 beforeEach(async () => {
   await resetDb(env);
   doctor = await setupDoctor(call);
-  await addStaff(call, doctor.token, 'Hana', '4731');
-  const res = await call('POST', '/enrol', {
-    body: { name: 'Hana', pin: '4731', deviceLabel: 'Front desk' },
-  });
-  staff = res.json as unknown as EnrolResponse;
+  staff = await joinStaff(call, doctor.token, 'Hana');
 });
 
 /** The next Monday (clinic open 09:00–18:00, lunch 12–13) at `hh:mm` local, as UTC ms. */
@@ -591,10 +587,7 @@ describe('POST /sync: concurrent devices', { timeout: 60_000 }, () => {
 });
 
 async function setupSecondDoctorDevice(): Promise<EnrolResponse> {
-  const res = await call('POST', '/enrol', {
-    body: { name: 'Dr. Selam', pin: '258014', deviceLabel: 'Tablet' },
-  });
-  return res.json as unknown as EnrolResponse;
+  return { ...(await olderPhone(env, doctor.user.id)), user: doctor.user };
 }
 
 describe('POST /sync: permissions (PRD §9)', () => {

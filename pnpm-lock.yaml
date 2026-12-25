@@ -258,12 +258,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/cormorant-garamond':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/instrument-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@fontsource-variable/noto-sans-ethiopic':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1205,12 +1199,6 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
-
-  '@fontsource-variable/cormorant-garamond@5.3.1':
-    resolution: {integrity: sha512-mcwrbdrss8zp9pRnunmOWJfzKG5ePN2HCkpe+TWYXT5vGx036wfUskaZn/DNQbqzU/9JLWC2J/3xNSsZNGUFeQ==}
-
-  '@fontsource-variable/instrument-sans@5.3.0':
-    resolution: {integrity: sha512-u4gKbDBTNFGkg997tfQn3eHOhHuquWUFTRT/rwzuKtrxX5P2ekfs2x+LgBPP4P32+cC+vUwF1Cr+IdRoPQbrGw==}
 
   '@fontsource-variable/noto-sans-ethiopic@5.3.0':
     resolution: {integrity: sha512-oCupTsf3TpT/e2OpWLffwnzkD7Z5MdDxStc75qHdzHRfEy7C6Jqj8GyU2FB6+FKt/SLfQdaY8F5NVAP8C4Iv/w==}
@@ -5278,10 +5266,6 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
-
-  '@fontsource-variable/cormorant-garamond@5.3.1': {}
-
-  '@fontsource-variable/instrument-sans@5.3.0': {}
 
   '@fontsource-variable/noto-sans-ethiopic@5.3.0': {}
 

@@ -17,7 +17,14 @@ export default defineConfig({
     ...devices['Pixel 7'],
     serviceWorkers: 'allow',
     trace: 'retain-on-failure',
+    // A step that can't be done says so soon, instead of using up the whole test's time.
+    actionTimeout: 15_000,
   },
+  // As in playwright.config.ts: the stranger comes last.
+  projects: [
+    { name: 'app', testIgnore: 'stranger.spec.ts' },
+    { name: 'stranger', testMatch: 'stranger.spec.ts', dependencies: ['app'] },
+  ],
   webServer: [
     {
       command: 'node e2e/start-api.mjs',

@@ -1,7 +1,8 @@
 /**
- * Self-hosted, subset fonts (PRD §15: Noto Sans Ethiopic + one Latin face, within 150 KB a page).
+ * Self-hosted, subset fonts (PRD §15), within 150 KB a page: Noto Sans Ethiopic, and the two friendly
+ * Latin faces of the 2026-12-25 redesign (Fredoka for headings, Nunito for text; src/fonts).
  * After `astro build`, collects every character the pages show and cuts each variable font down to
- * those glyphs, keeping the weight and width axes, into `dist/fonts/`. The full Ethiopic font is
+ * those glyphs, keeping the weight axis, into `dist/fonts/`. The full Ethiopic font is
  * ~330 KB; the subset is a small fraction of it. Text added later is covered by the next build.
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -46,26 +47,24 @@ const latin = [
 ].join('');
 
 mkdirSync(join(DIST, 'fonts'), { recursive: true });
+const own = (file) => join(import.meta.dirname, '..', 'src', 'fonts', file);
+const noto = fontFile(
+  '@fontsource-variable/noto-sans-ethiopic',
+  'noto-sans-ethiopic-ethiopic-wght-normal.woff2',
+);
+/** English pages show only these Amharic words: the driver's address and the language link. */
+const { CLINIC } = await import('@yegna/shared');
 const jobs = [
-  [
-    'ethiopic.woff2',
-    fontFile('@fontsource-variable/noto-sans-ethiopic', 'noto-sans-ethiopic-ethiopic-wdth-normal.woff2'),
-    ethiopic + ' ፡።፣፤',
-  ],
-  [
-    'latin.woff2',
-    fontFile('@fontsource-variable/instrument-sans', 'instrument-sans-latin-wdth-normal.woff2'),
-    latin,
-  ],
-  // Headings (owner's request 2026-12-10: elegant and respectful): Cormorant Garamond for Latin…
-  [
-    'display.woff2',
-    fontFile('@fontsource-variable/cormorant-garamond', 'cormorant-garamond-latin-wght-normal.woff2'),
-    latin,
-  ],
+  ['ethiopic.woff2', noto, ethiopic + ' ፡።፣፤', [400, 700]],
+  ['address.woff2', noto, [...new Set(CLINIC.address.am + 'አማርኛ')].join(''), [400, 700]],
+  ['fredoka.woff2', own('fredoka.woff2'), latin, [500, 600]],
+  ['nunito.woff2', own('nunito.woff2'), latin, [500, 700]],
 ];
-for (const [name, source, glyphs] of jobs) {
-  const out = await subsetFont(readFileSync(source), glyphs, { targetFormat: 'woff2' });
+for (const [name, source, glyphs, [min, max]] of jobs) {
+  const out = await subsetFont(readFileSync(source), glyphs, {
+    targetFormat: 'woff2',
+    variationAxes: { wght: { min, max, default: min } },
+  });
   writeFileSync(join(DIST, 'fonts', name), out);
   console.log(
     `fonts/${name.padEnd(14)} ${(out.byteLength / 1024).toFixed(1).padStart(6)} KB (${[...glyphs].length} characters)`,

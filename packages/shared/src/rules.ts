@@ -3,10 +3,36 @@
 export const PIN_PATTERN = /^\d{4,6}$/;
 
 /**
- * The Doctor's PIN must be 6 digits: the Doctor's name is public and the account has full rights,
- * so a 4-digit PIN could be guessed within the lockout limits in weeks (docs/adr/0005).
+ * The Doctor's PIN has 6 digits: the account has full rights, and the PIN also guards the paper code
+ * (docs/adr/0005, 0014).
  */
 export const DOCTOR_PIN_LENGTH = 6;
+
+/** The crew choose 4 numbers: a PIN opens only the phone it was made on (ADR 0014). */
+export const CREW_PIN_LENGTH = 4;
+
+/** A join code: 6 numbers, for one person, once, within 10 minutes (ADR 0014). */
+export const JOIN_CODE_PATTERN = /^\d{6}$/;
+export const JOIN_CODE_TTL_MS = 10 * 60_000;
+
+/** The kinds of phone a new phone can say it is; the Doctor's question names it. */
+export const DEVICE_KINDS = ['Android', 'iPhone', 'iPad', 'Windows', 'Mac', 'Phone'] as const;
+export type DeviceKind = (typeof DEVICE_KINDS)[number];
+
+/** Letters and numbers nobody mixes up on paper: no 0 O 1 I L. */
+export const RECOVERY_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const RECOVERY_CODE_LENGTH = 12;
+export const RECOVERY_CODE_PATTERN = new RegExp(`^[${RECOVERY_ALPHABET}]{${RECOVERY_CODE_LENGTH}}$`);
+
+/** What the Doctor types from the paper, without spaces or dashes, in capitals. */
+export function normalizeRecoveryCode(typed: string): string {
+  return typed.toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
+
+/** `7K4M2XHP9RTC` ⇒ `7K4M 2XHP 9RTC`. */
+export function formatRecoveryCode(code: string): string {
+  return code.replace(/(.{4})(?=.)/g, '$1 ');
+}
 
 /**
  * PINs anyone would try first: one repeated digit, or a straight run up or down

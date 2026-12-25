@@ -1,30 +1,32 @@
 /**
- * Doctor-only: users and devices (PRD §9: "Users, devices, revoke").
+ * Doctor-only: the crew, their codes, phones and the paper code (PRD §9, ADR 0014).
  * Mounted at `/admin`; every route here is behind one doctor-only guard.
  */
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { devices, invites, telegramLinkCodes, users } from '@yegna/db';
+import { auditLog, devices, joins, recoveryCodes, telegramLinkCodes, users } from '@yegna/db';
 import {
   type DeviceInfo,
+  type DeviceKind,
+  type Door,
+  type JoinCode,
   createUserRequest,
-  doctorPinSchema,
+  joinAnswerRequest,
   normalizeName,
+  paperCodeRequest,
   updateUserRequest,
 } from '@yegna/shared';
 import { auditInsert } from '../lib/audit.ts';
-import { hashPin } from '../lib/crypto.ts';
 import { CURRENT_VERSION, type Db, bumpVersion, isUniqueViolation } from '../lib/db.ts';
 import { type AppEnv, fail, parseBody } from '../lib/http.ts';
-import { clearAttempts } from '../lib/rateLimit.ts';
+import { DOOR_PREFIX, REQUEST_TTL_MS, createJoinCode, createRecoveryCode } from '../lib/joining.ts';
+import { checkOwnPin } from '../lib/ownPin.ts';
 import { requireDevice, requireDoctor } from '../lib/session.ts';
-import { enrolKeyForName } from './auth.ts';
-import { createInvite } from './invites.ts';
 
 export const admin = new Hono<AppEnv>();
 admin.use('*', requireDevice, requireDoctor);
 
-/** Enrolment is by name + PIN, so active names must be unique. */
+/** "Is this Hana?" must point at one person, so active names are unique. */
 async function nameTaken(db: Db, name: string, exceptId?: string): Promise<boolean> {
   const active = await db
     .select({ id: users.id, name: users.name })
@@ -42,6 +44,10 @@ admin.get('/users', async (c) => {
       name: users.name,
       role: users.role,
       disabledAt: users.disabledAt,
+      // When they last joined on a phone that is still in; null for someone who has not joined yet.
+      joinedAt: sql<
+        number | null
+      >`(SELECT max(created_at) FROM devices WHERE user_id = users.id AND revoked_at IS NULL)`,
       // Whether Telegram is linked, never the chat id itself.
       telegramLinked: sql<number>`${users.telegramChatId} IS NOT NULL`,
     })
@@ -79,10 +85,9 @@ admin.post('/users', async (c) => {
   if (!body) return fail(c, 400, 'bad_request');
   const db = c.get('db');
   const session = c.get('session');
-  if (await nameTaken(db, body.name)) return fail(c, 409, 'name_taken');
+  const created = { id: body.id, name: body.name, role: 'staff', disabledAt: null };
+  if (await nameTaken(db, body.name, body.id)) return fail(c, 409, 'name_taken');
   const now = Date.now();
-  // Without a PIN the person chooses their own from an invite link (see invites.ts).
-  const pin = body.pin ? await hashPin(body.pin) : null;
   try {
     await db.batch([
       bumpVersion(db),
@@ -90,8 +95,6 @@ admin.post('/users', async (c) => {
         id: body.id,
         name: body.name,
         role: 'staff',
-        pinHash: pin?.hash ?? null,
-        pinSalt: pin?.salt ?? null,
         version: CURRENT_VERSION,
         updatedAt: now,
         updatedBy: session.user.id,
@@ -99,13 +102,16 @@ admin.post('/users', async (c) => {
       auditInsert(db, session, 'users', body.id, 'create', { role: 'staff' }, now),
     ]);
   } catch (err) {
-    if (isUniqueViolation(err)) return fail(c, 409, 'conflict');
-    throw err;
+    if (!isUniqueViolation(err)) throw err;
+    // The same person sent again because the first answer got lost.
+    const same = await db.select().from(users).where(eq(users.id, body.id)).get();
+    if (same?.name === body.name && same.role === 'staff' && !same.disabledAt) return c.json(created, 201);
+    return fail(c, 409, 'conflict');
   }
-  const invite = pin ? undefined : await createInvite(db, body.id, 'staff', now);
-  return c.json({ id: body.id, name: body.name, role: 'staff', disabledAt: null, invite }, 201);
+  return c.json(created, 201);
 });
 
+/** Rename a person, or remove them: their phones sign out and erase themselves, their codes die. */
 admin.patch('/users/:id', async (c) => {
   const body = await parseBody(c, updateUserRequest);
   if (!body) return fail(c, 400, 'bad_request');
@@ -118,73 +124,180 @@ admin.patch('/users/:id', async (c) => {
     .where(and(eq(users.id, id), isNull(users.deletedAt)))
     .get();
   if (!target) return fail(c, 404, 'not_found');
-  if (id === session.user.id && body.disabled !== undefined) return fail(c, 400, 'cannot_change_self');
-  // One's own PIN changes only through POST /me/pin, which asks for the current PIN: a stolen
-  // device token must not be enough to take the account over.
-  if (id === session.user.id && body.pin) return fail(c, 400, 'cannot_change_self');
-  if (body.pin && target.role === 'doctor' && !doctorPinSchema.safeParse(body.pin).success) {
-    return fail(c, 400, 'bad_request');
-  }
-  // The resulting user must have a unique name if it will be active (renamed or re-enabled).
-  const willBeActive = body.disabled === false || (body.disabled === undefined && !target.disabledAt);
-  if (
-    (body.name || body.disabled === false) &&
-    willBeActive &&
-    (await nameTaken(db, body.name ?? target.name, id))
-  ) {
+  if (body.disabled && target.role === 'doctor') return fail(c, 400, 'cannot_change_self');
+  if (body.name && !target.disabledAt && !body.disabled && (await nameTaken(db, body.name, id))) {
     return fail(c, 409, 'name_taken');
   }
 
   const now = Date.now();
-  const pin = body.pin ? await hashPin(body.pin) : null;
-  const disabledAt = body.disabled === undefined ? target.disabledAt : body.disabled ? now : null;
+  const name = body.name ?? target.name;
+  const disabledAt = target.disabledAt ?? (body.disabled ? now : null);
   await db.batch([
     bumpVersion(db),
     db
       .update(users)
       .set({
-        name: body.name ?? target.name,
-        ...(pin ? { pinHash: pin.hash, pinSalt: pin.salt } : {}),
+        name,
         disabledAt,
-        // A disabled user's Telegram is unlinked: no team messages reach them any more.
+        // A removed person's Telegram is unlinked: no team messages reach them any more.
         ...(body.disabled ? { telegramChatId: null } : {}),
         version: CURRENT_VERSION,
         updatedAt: now,
         updatedBy: session.user.id,
       })
       .where(eq(users.id, id)),
-    // Disabling someone or resetting their PIN voids their open invite links (privacy review
-    // 2026-12-10: a re-enabled person's old link must not work again).
-    db.delete(invites).where(and(eq(invites.userId, id), body.disabled || pin ? sql`1` : sql`0`)),
-    // Disabling a user drops their unused Telegram link codes.
-    db
-      .delete(telegramLinkCodes)
-      .where(and(eq(telegramLinkCodes.userId, id), body.disabled ? sql`1` : sql`0`)),
-    // Disabling a user signs out all their devices.
-    db
-      .update(devices)
-      .set({ revokedAt: now })
-      .where(and(eq(devices.userId, id), body.disabled ? isNull(devices.revokedAt) : eq(devices.id, ''))),
     auditInsert(
       db,
       session,
       'users',
       id,
-      'update',
-      {
-        ...(body.name ? { name: [target.name, body.name] } : {}),
-        ...(pin ? { pin: 'changed' } : {}),
-        ...(body.disabled !== undefined ? { disabled: body.disabled } : {}),
-      },
+      body.disabled ? 'remove' : 'update',
+      body.name ? { name: 'changed' } : null,
       now,
     ),
+    ...(body.disabled
+      ? [
+          db.delete(joins).where(eq(joins.userId, id)),
+          db.delete(telegramLinkCodes).where(eq(telegramLinkCodes.userId, id)),
+          db
+            .update(devices)
+            .set({ revokedAt: now })
+            .where(and(eq(devices.userId, id), isNull(devices.revokedAt))),
+        ]
+      : []),
   ]);
-  // A PIN reset or re-enable by the Doctor lifts any lockout on that name (old and new, if renamed).
-  if (pin || body.disabled === false) {
-    const names = [...new Set([target.name, body.name ?? target.name])];
-    await clearAttempts(db, await Promise.all(names.map(enrolKeyForName)));
+  return c.json({ id, name, role: target.role, disabledAt });
+});
+
+/** 6 numbers for one crew member: a new person, a new phone, a forgotten PIN. */
+admin.post('/users/:id/code', async (c) => {
+  const db = c.get('db');
+  const id = c.req.param('id');
+  const target = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.disabledAt), isNull(users.deletedAt)))
+    .get();
+  if (!target) return fail(c, 404, 'not_found');
+  // The Doctor's own way in on a new phone is the paper code, never a short one.
+  if (target.role !== 'staff') return fail(c, 400, 'cannot_change_self');
+  const now = Date.now();
+  const code = await createJoinCode(db, id, now);
+  await auditInsert(db, c.get('session'), 'joins', id, 'code', { join: code.id }, now);
+  return c.json(code satisfies JoinCode, 201);
+});
+
+/** How far back a stranger's wrong codes are still told in the app. */
+const STRANGER_LOOKBACK_MS = 7 * 86_400_000;
+
+/** What the Doctor's app must ask or tell. Checked every 3 seconds while a code is on screen. */
+admin.get('/door', async (c) => {
+  const db = c.get('db');
+  const now = Date.now();
+  const [rows, stranger, paper] = await Promise.all([
+    db
+      .select({
+        id: joins.id,
+        userId: joins.userId,
+        name: users.name,
+        device: joins.device,
+        usedAt: joins.usedAt,
+        approvedAt: joins.approvedAt,
+      })
+      .from(joins)
+      .innerJoin(users, eq(users.id, joins.userId))
+      .where(gt(joins.expiresAt, now))
+      .orderBy(asc(joins.usedAt))
+      .all(),
+    db
+      .select({ at: auditLog.at, action: auditLog.action })
+      .from(auditLog)
+      .where(
+        and(
+          gt(auditLog.at, now - STRANGER_LOOKBACK_MS),
+          or(
+            and(
+              eq(auditLog.entity, 'auth'),
+              gte(auditLog.entityId, DOOR_PREFIX),
+              lt(auditLog.entityId, 'door;'),
+            ),
+            and(eq(auditLog.entity, 'joins'), eq(auditLog.entityId, 'all')),
+          ),
+        ),
+      )
+      .orderBy(desc(auditLog.at))
+      .limit(1)
+      .get(),
+    db
+      .select({ writtenAt: recoveryCodes.writtenAt })
+      .from(recoveryCodes)
+      .where(eq(recoveryCodes.userId, c.get('session').user.id))
+      .get(),
+  ]);
+  return c.json({
+    open: rows.filter((r) => r.usedAt === null).map((r) => r.id),
+    waiting: rows
+      .filter((r) => r.usedAt !== null && r.approvedAt === null)
+      .map((r) => ({
+        id: r.id,
+        userId: r.userId,
+        name: r.name,
+        device: (r.device ?? 'Phone') as DeviceKind,
+        usedAt: r.usedAt!,
+      })),
+    stranger: stranger
+      ? { at: stranger.at, kind: stranger.action === 'codes_cancelled' ? 'cancelled' : 'phone' }
+      : null,
+    paperCode: Boolean(paper?.writtenAt),
+  } satisfies Door);
+});
+
+/** "Is this Hana?" Yes lets that phone choose its PIN; no ends the request and the code. */
+admin.post('/joins/:id/answer', async (c) => {
+  const body = await parseBody(c, joinAnswerRequest);
+  if (!body) return fail(c, 400, 'bad_request');
+  const db = c.get('db');
+  const id = c.req.param('id');
+  const now = Date.now();
+  if (body.yes) {
+    const [yes] = await db
+      .update(joins)
+      .set({ approvedAt: now, expiresAt: now + REQUEST_TTL_MS })
+      .where(and(eq(joins.id, id), isNotNull(joins.secretHash), gt(joins.expiresAt, now)))
+      .returning({ userId: joins.userId });
+    if (!yes) return fail(c, 410, 'join_ended');
+    await auditInsert(db, c.get('session'), 'joins', yes.userId, 'join_yes', { join: id }, now);
+  } else {
+    const [no] = await db.delete(joins).where(eq(joins.id, id)).returning({ userId: joins.userId });
+    // Too late: that phone is already in, or the request is gone. Never pretend it was stopped.
+    if (!no) return fail(c, 410, 'join_ended');
+    await auditInsert(db, c.get('session'), 'joins', no.userId, 'join_no', { join: id }, now);
   }
-  return c.json({ id, name: body.name ?? target.name, role: target.role, disabledAt });
+  return c.json({ ok: true });
+});
+
+/** A new paper code, shown once; the older one stops working. Needs the Doctor's PIN. */
+admin.post('/paper-code', async (c) => {
+  const body = await parseBody(c, paperCodeRequest);
+  if (!body) return fail(c, 400, 'bad_request');
+  const now = Date.now();
+  const refused = await checkOwnPin(c, body.pin, now);
+  if (refused) return refused;
+  const db = c.get('db');
+  const session = c.get('session');
+  const code = await createRecoveryCode(db, session.user.id, now);
+  await auditInsert(db, session, 'users', session.user.id, 'paper_code', null, now);
+  return c.json({ code }, 201);
+});
+
+/** "I wrote it down." */
+admin.post('/paper-code/written', async (c) => {
+  await c
+    .get('db')
+    .update(recoveryCodes)
+    .set({ writtenAt: Date.now() })
+    .where(eq(recoveryCodes.userId, c.get('session').user.id));
+  return c.json({ ok: true });
 });
 
 admin.get('/devices', async (c) => {

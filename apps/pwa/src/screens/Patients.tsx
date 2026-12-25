@@ -8,11 +8,12 @@ import { useMemo, useState } from 'preact/hooks';
 import { type BookingRow, type PatientRow, normalizePhone } from '@yegna/shared/client';
 import { utcToLocal } from '@yegna/time';
 import { StatusChip } from '../components/bookingCards.tsx';
+import { Icon } from '../components/icons.tsx';
 import { Screen, useAction } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
 import { useAllPatients, useProcedures } from '../lib/dayData.ts';
 import { db } from '../lib/db.ts';
-import { formatDate, formatPhone, formatTime } from '../lib/format.ts';
+import { formatDate, formatPhone, formatTime, initialOf } from '../lib/format.ts';
 import { live, useLive } from '../lib/live.ts';
 import { phoneDigits } from '../lib/patientSearch.ts';
 import { back, go, routeParam } from '../lib/router.ts';
@@ -69,15 +70,16 @@ function PatientList() {
         {found.slice(0, LIST_LIMIT).map((p) => (
           <li class="link-item">
             <button type="button" class="row" onClick={() => go('patients', p.id)}>
-              <span class="grow">
-                <strong>{p.name}</strong>
-                <span class="muted small"> {formatPhone(p.phoneE164)}</span>
+              <span class="avatar" aria-hidden="true">
+                {initialOf(p.name)}
               </span>
-              {p.telegramLinked ? null : (
-                <span title={t('patients.noTelegram')} aria-label={t('patients.noTelegram')}>
-                  📵
-                </span>
-              )}
+              <span class="grow">
+                <strong>{p.name}</strong> <span class="muted small">{formatPhone(p.phoneE164)}</span>
+              </span>
+              {p.telegramLinked ? <span class="tag">Telegram</span> : null}
+              <span aria-hidden="true">
+                <Icon name="forward" size={18} />
+              </span>
             </button>
           </li>
         ))}
@@ -142,10 +144,11 @@ function PatientProfile(props: { id: string }) {
       ) : (
         <section class="stack">
           <a class="button primary call-now" href={`tel:${patient.phoneE164}`}>
+            <Icon name="call" />
             {t('action.call')} {formatPhone(patient.phoneE164)}
           </a>
           <p class="muted small">
-            {patient.telegramLinked ? t('patients.telegramLinked') : `📵 ${t('patients.noTelegram')}`}
+            {patient.telegramLinked ? t('patients.telegramLinked') : t('patients.noTelegram')}
           </p>
           {patient.note ? <p class="banner">{patient.note}</p> : null}
           <div class="actions">

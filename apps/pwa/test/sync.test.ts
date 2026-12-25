@@ -110,7 +110,7 @@ class FakeServer {
     if (this.offline || (this.offlineAfterFirst && this.requests.length >= 1))
       throw new TypeError('Failed to fetch');
     const path = new URL(url).pathname;
-    if (path === '/enrol') return json(201, enrolled);
+    if (path.startsWith('/join/')) return json(201, enrolled);
     if (this.status !== 200) return json(this.status, { error: 'revoked' });
     return json(200, await this.handle(JSON.parse(init.body as string)));
   }) as unknown as typeof fetch;
@@ -125,7 +125,8 @@ async function setup() {
   const server = new FakeServer();
   const db = new YegnaDb(`sync-${n++}`);
   const session = createSession({ db, fetchImpl: server.fetch });
-  await session.enrol({ name: 'Hana', pin: '4731', deviceLabel: 'x' });
+  await session.useCode('482915', 'Android');
+  await session.finishJoin('4731');
   const sync = createSync({ db, session });
   return { server, db, session, sync };
 }
@@ -376,6 +377,23 @@ describe('device sync', () => {
     expect(session.notice.value).toBe('revoked');
     expect(await db.patients.count()).toBe(0);
     expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('an answer that arrives after signing out puts nothing back on the phone', async () => {
+    const { server, db, session, sync } = await setup();
+    await sync.write('patients', 'create', patient());
+    server.duringRequest = () => session.wipe();
+    await sync.syncNow();
+    expect(server.requests).toHaveLength(1);
+    expect(await db.patients.count()).toBe(0);
+    expect(await db.getMeta('syncCursor')).toBeUndefined();
+    expect(sync.state.value).toBe('idle');
+    // The next person on this phone gets everything from the start.
+    await session.useCode('593026', 'Android');
+    await session.finishJoin('4731');
+    await sync.syncNow();
+    expect(server.requests.at(-1)!.cursor).toBe(0);
+    expect(await db.patients.count()).toBe(1);
   });
 });
 

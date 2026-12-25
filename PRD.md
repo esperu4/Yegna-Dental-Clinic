@@ -26,7 +26,9 @@
 | Term | Meaning |
 |---|---|
 | **Doctor** | The single user with full rights. |
-| **Staff** | Any other user (nurse, cashier, …). Limited rights (§9). |
+| **Staff** | Any other user (nurse, cashier, …). Limited rights (§9). The screens say **crew** ("Your crew"); code and this document keep `staff`. |
+| **Join code** | 6 numbers (and the same as a QR code) that let one person ask to come in. Works once, for 10 minutes. |
+| **Paper code** | 12 characters the Doctor writes on paper, the only way back in without the old phone. Works once. |
 | **Booking** | One appointment for one patient at one start time. |
 | **Provisional** | A booking (or any change) saved on a device but not yet accepted by the server. Shown with a dotted outline. |
 | **Pending approval** | Booking accepted by the server, waiting for the doctor. Patients receive nothing yet. |
@@ -96,6 +98,8 @@ All ids are **UUIDv7 generated on the client** (so offline creates never collide
 |---|---|
 | `users` | id, name, role (`doctor`/`staff`), pin_hash, pin_salt, locale (`am`/`en`), calendar (`ethiopian`/`gregorian`), telegram_chat_id, disabled_at |
 | `devices` | id, user_id, token_hash (SHA-256), label, last_seen_at, revoked_at |
+| `joins` | one row per person: code_hash, secret_hash (once a phone used the code), device, used_at, approved_at, expires_at. Deleted when finished, refused or expired (ADR 0014). |
+| `recovery_codes` | user_id (the Doctor), code_hash, code_salt, created_at, written_at |
 | `patients` | id, name, phone_e164 (**unique, required**), note (≤280 chars), telegram_chat_id, telegram_linked_at |
 | `procedures` | id, name_am, name_en, code (1–3 chars, unique), duration_min (multiple of 15), color, active, sort |
 | `bookings` | id, patient_id, procedure_id (nullable), start_at (UTC), duration_min, status (§10), approved_by, approved_at, patient_confirmed_at, source (`app`/`import`), import_row_id, cancel_reason, clash_with_id, note |
@@ -202,7 +206,7 @@ No notification when nothing changed. Tapping it opens the relevant screen (clas
 A typical sync must be **< 20 KB** over the wire. Use JSON with short keys, gzip from the Worker, and no full-table pulls after the first install.
 
 ### 7.9 Device revocation
-If `/sync` returns `401 revoked`: the device wipes Dexie and the outbox and returns to enrolment. Unsynced changes are lost (accepted trade-off); show a clear message.
+If `/sync` returns `401 revoked`: the device wipes Dexie and the outbox (and forgets the fingerprint) and shows "You are signed out". Unsynced changes are lost (accepted trade-off).
 
 ### 7.10 Required tests
 Simulated multi-device integration tests (≥ 3 clients, random offline/online interleavings, ≥ 1,000 randomized runs) asserting:
@@ -217,7 +221,13 @@ Simulated multi-device integration tests (≥ 3 clients, random offline/online i
 
 **Performance targets (mid-range Android, cold start):** interactive in **< 1.5 s** from the home-screen icon, offline included. The booking sheet opens in < 100 ms. The JS bundle is < 150 KB gzipped for the initial route.
 
-1. **Enrolment / login.** First use on a device: the doctor creates the first account from a setup link (name + 6-digit PIN), and adds staff by name; each gets a one-time invite link or QR code to choose their own 6-digit PIN (changed 2026-12-10, ADR 0005 amendment). A new device enrols by tapping a name and typing the PIN while online, and receives a device token. After **24 h of inactivity** the app locks and asks for the PIN, which is verified locally (works offline). Five wrong PINs ⇒ 5-minute lockout.
+1. **Coming in** (owner's decision 2026-12-25, ADR 0014; every screen is in `docs/design/joining-screens.png`).
+   - **The Doctor signs up** once, from the one-time setup link: name, a PIN of 6 numbers (typed twice), fingerprint (may be skipped), a paper code. Then the setup steps (item 2), which end at "Your crew".
+   - **Adding a person:** the Doctor types a name and gets a join code (6 numbers and a QR code; once, 10 minutes). The new phone types or scans it and waits. The Doctor's phone asks "Is this Hana?" and nobody is in before **Yes**. Then the person chooses a PIN of 4 numbers and may turn on the fingerprint. A person's new phone signs out the old one.
+   - **Every morning:** after **24 h without use** the app locks. One touch of the finger opens it; the PIN is the backup. Both are checked on the phone and work offline. Five wrong PINs ⇒ 5-minute pause.
+   - **Removing a person:** their phone signs out and erases itself at once, or when it next connects.
+   - **A stranger** sees only "Do you have a code?": no names, no way to sign up. Five wrong codes close that phone (and its network) for joining, and the Doctor is told in the app and on Telegram. Ten wrong codes in all cancel every open code. Phones already in are never affected.
+   - **The Doctor's phone is lost:** the paper code on a new phone, a new PIN, a new paper code. The old phone is signed out.
 2. **First-run doctor setup** (wizard, skippable later): language and calendar → clinic hours check → add procedures (name in Amharic/English, code, duration) → link Telegram → enable notifications.
 3. **Today** (home). A vertical timeline from open to close with the lunch band shaded, blocks hatched, and bookings as cards (patient name, procedure code, status chip). Above the timeline: a waiting/walk-in strip and counters (booked · arrived · done). A large **+** button opens the booking sheet at the next free slot. Tapping an empty slot opens the booking sheet at that time.
 4. **Week.** Monday–Saturday columns, compact. Tap a day to open it. Free capacity is visible at a glance.
@@ -234,8 +244,8 @@ Simulated multi-device integration tests (≥ 3 clients, random offline/online i
 10. **Imports.** A list of uploaded sheets. The review screen shows the photo (zoomable) beside the extracted rows. Each row is editable and tagged *existing patient / new patient / duplicate (reason) / unreadable*. Action: **Confirm rows** creates bookings (`source = import`, normal approval rules). Staff can also upload a photo here directly (camera), as well as via the bot.
 11. **Print.** Pick template (§11) and period → a print-ready A4 landscape page → Android print / Save as PDF. Works offline.
 12. **Settings.**
-    - Everyone: language, calendar, notifications, Telegram link, sign out.
-    - Doctor only: procedures, weekly hours, day rules, blocks, holidays, users, devices (revoke), default template, AI provider status.
+    - Everyone: language, calendar, notifications, Telegram link, fingerprint, change my PIN, sign out.
+    - Doctor only: procedures, weekly hours, day rules, blocks, holidays, crew, devices (revoke), a new paper code (behind the PIN), default template, AI provider status.
 
 **Design.** Light green + white (shared tokens with the website, §15). Large tap targets (≥ 48 px). Amharic typography via self-hosted Noto Sans Ethiopic (subset). The app stays usable one-handed on a 5.5" screen.
 
@@ -254,8 +264,11 @@ Simulated multi-device integration tests (≥ 3 clients, random offline/online i
 | Upload & review imports | ✅ | ✅ |
 | Print templates | ✅ | ✅ |
 | Procedures, hours, day rules, blocks, holidays | ✅ | — |
-| Users, devices, revoke | ✅ | — |
+| Add, let in, remove people; join codes; devices, revoke | ✅ | — |
+| Paper code | ✅ | — |
 | Settings: default template, reminder times | ✅ | — |
+
+There is one Doctor. No route changes a role or creates a second one (ADR 0014).
 
 Permissions are enforced **on the server** (in `/sync` op validation) and mirrored in the UI. A forbidden op is rejected with a reason shown to the user.
 
@@ -384,22 +397,29 @@ Approving from the bot writes through the same server logic as the PWA.
 
 **Goal.** Rank for local dental searches around 6 Kilo, load fast on weak 3G, and look distinctly modern. **Information only, no booking form.**
 
-**Pages** (each in Amharic at `/` and English at `/en/`): Home · Services · Contact · FAQ. (*About the doctor* was dropped on 2026-12-09: the doctors do not want to appear in the branding.) Content lives in `src/content/{am,en}/*.md`. Services copy is written separately from the app's procedure list (§22). **No prices anywhere** (medical prices follow consultation).
+**Pages** (redesign of 2026-12-25; each in Amharic at `/` and English at `/en/`): For me (`/`) · For my child (`/child/`) · Treatments (`/services/`) · Find us (`/contact/`) · Questions (`/faq/`). There is no page about the doctor: the doctors do not want to appear in the branding (2026-12-09). Words live in `src/story/copy.{am,en}.ts` and `src/content/{am,en}/`.
 
-**Calls to action** on every page: tap-to-call the clinic number (sticky on mobile), and a link to the Yegna Dental Telegram bot. The doctor's personal number is shown only if she approves (§22).
+- Both home pages open with one long moving picture in four stops; the big words change at each stop. A small tooth follows the finger or cursor.
+- Then the questions people ask first, treatments as short stories, a child's teeth by age, a first visit step by step, and a small 3D map with the real way to the clinic.
+- Treatments shows 12 small looping pictures with a pause button.
 
-**Design direction: "clinical futurism", light.**
-- White space and light-green glass panels (`backdrop-filter` with a solid fallback), soft glows, precise hairline geometry, subtle CSS motion (respects `prefers-reduced-motion`).
-- Dental essence through **inline SVG line motifs** (tooth outline, enamel curves). No raster images, no stock photos, no WebGL or 3D.
-- The logo is a swappable placeholder wordmark until the brand kit exists.
-- Text colours must meet **WCAG AA**: use a deep green for text, and keep the light green for surfaces and accents.
-- Shared design tokens with the PWA live in `packages/shared/tokens.css`.
+**Final decisions by the owner** (do not change without asking):
+- **Prices:** only that treatment differs from person to person, so the price does too.
+- Always say the clinic does **many more treatments** than the ones shown.
+- **Very little text.** A customer does not have time to read.
+- Fonts: Fredoka for headings, Nunito for text, Noto Sans Ethiopic for Amharic. Brand greens only; natural brown for people and red for blood are the exceptions. No pink.
+- The dentist is a woman in every picture; no photo of the doctor. Real people and everyday Addis moments; no scary faces, no cartoon mouths.
+- No first-aid advice and no "what to say when you call".
+- **The way:** from the 6 Kilo monument north towards Entoto, left where the Addis Ababa University wall ends, straight to Etege Menen school. The clinic is in the Dashen Bank compound in front of it.
 
-**Performance budget (hard):**
-- 0 KB JS by default. Any island ≤ 15 KB gzipped.
-- Total transfer per page ≤ 150 KB including fonts (subset Noto Sans Ethiopic + one Latin face, `font-display: swap`, self-hosted).
-- LCP < 2.0 s on Lighthouse "Slow 4G" and usable on simulated 3G.
-- Lighthouse mobile ≥ 90 in Performance, Accessibility, Best Practices and SEO, measured in CI on every page.
+**Calls to action** on every page: tap-to-call the clinic number, always in reach on a phone. The patient bot is linked once its real name is known (`CLINIC.patientBot`).
+
+**How it is built.** Drawings are inline SVG, generated into `src/story/drawings.txt` by the tools in `docs/design/yegna-website-canvas-tools.tgz` (never edited by hand). Every page is complete without JavaScript; the scripts only add movement and the choices. With "reduce motion" nothing moves by itself and everything is readable. Colours live in `packages/shared/tokens.css`; text meets **WCAG AA**.
+
+**Limits (hard):**
+- At most 150 KB per page with fonts, at most 15 KB compressed JavaScript, one `<h1>` per page (`scripts/budget.mjs`).
+- Lighthouse mobile at least 95 for speed and 100 for accessibility, on every page; at least 90 for best practices and SEO.
+- Nothing wider than the screen from 320 to 1440 px; touch targets about 44 px.
 
 **SEO:**
 - Per-page titles and descriptions targeting: "dental clinic 6 kilo", "dentist Addis Ababa", "dentist near Addis Ababa University", "ጥርስ ክሊኒክ 6 ኪሎ", "የጥርስ ሐኪም አዲስ አበባ".
@@ -444,7 +464,8 @@ All jobs are idempotent (safe to run twice) and log to `notification_log` / `aud
 ## 18. Security and privacy
 
 - HTTPS only. The API accepts only the PWA origin (CORS). Every request carries the device token (`Authorization: Bearer`); tokens are stored hashed (SHA-256).
-- PINs are salted and hashed. PIN attempts are rate-limited on the server and lock out locally.
+- PINs are salted and hashed, checked on the phone they were made on, and open nothing else: there is no sign-in by name and PIN (ADR 0014). Wrong tries pause locally; codes and PIN changes are rate-limited on the server.
+- Coming in needs a one-time code **and** the Doctor's yes. Only hashes of codes, secrets and device tokens are stored. The server gives a stranger no name and the same answer for every bad code.
 - The Telegram webhooks verify `X-Telegram-Bot-Api-Secret-Token`. Each bot has its own secret.
 - No patient data in URLs, logs or analytics. No third-party analytics in the PWA. The website may use privacy-friendly Cloudflare Web Analytics only.
 - `audit_log` records every booking or patient change with user and device.
@@ -465,7 +486,7 @@ All jobs are idempotent (safe to run twice) and log to `notification_log` / `aud
 
 - Since 1 Sep 2026, D1 queries **fail** when the free daily limits are exceeded. Add a daily usage check that alerts the doctor at 50% of any limit.
 - Every query has an index; `EXPLAIN QUERY PLAN` shows no full-table SCAN on hot paths (sync pull, day view, patient search).
-- The PWA works completely offline after the first enrolment. Verify this with a Playwright offline suite.
+- The PWA works completely offline once a phone is in. Verify this with a Playwright offline suite.
 - Accessibility: WCAG AA on the website, and readable contrast in sunlight on the PWA.
 
 ---
@@ -480,7 +501,7 @@ Build in this order. Each milestone ships to staging and is demoed before the ne
 - [ ] Drizzle schema + migrations for §5; seed script for a demo clinic.
 
 ### M1: PWA core (online)
-- [ ] Enrolment, PIN, 24 h lock, doctor and staff accounts, device list and revoke.
+- [ ] Coming in (ADR 0014), PIN, fingerprint, 24 h lock, doctor and crew, device list and revoke.
 - [ ] Doctor setup wizard; procedures CRUD.
 - [ ] Today and Week views; booking sheet; all card actions; hours, lunch warning, close and block hard errors, holidays.
 - [ ] Amharic/English and Ethiopian/Gregorian toggles on every screen.
@@ -516,7 +537,7 @@ Build in this order. Each milestone ships to staging and is demoed before the ne
 
 ### M7: Website
 - [ ] All pages in both languages, with structured data and sitemap.
-- [ ] Lighthouse mobile ≥ 90 in all four categories on every page (CI gate); per-page budget ≤ 150 KB.
+- [ ] Lighthouse mobile ≥ 95 speed, 100 accessibility, ≥ 90 best practices and SEO on every page (CI stops below 90 for speed, because its machines vary); per-page budget ≤ 150 KB.
 - [ ] Visual design approved by the client.
 
 ### M8: Pilot (2 weeks, with paper in parallel)
@@ -536,6 +557,7 @@ Build in this order. Each milestone ships to staging and is demoed before the ne
 7. Movable holidays are entered yearly by the doctor, with a reminder.
 8. A daily free-tier usage alert fires at 50% of any limit.
 9. The website has a light theme only; the PWA follows the system light/dark setting.
+10. (2026-12-25, owner) Joining with a code and the Doctor's yes; no Google sign-in; the lock stays at 24 h; the first screen has a small "I am the Doctor, I have a paper code" (ADR 0014).
 
 ---
 
@@ -568,6 +590,6 @@ Reports dashboard (bookings per week, no-shows, new vs returning) · SMS reminde
 - [ ] Create both bots via BotFather from the doctor's Telegram.
 - [ ] Set up the AI provider account and card.
 - [ ] Create and verify the **Google Business Profile** (it may require a verification video at the location). Add 5–10 real photos, matching NAP and hours.
-- [ ] Doctor enters her procedures and staff accounts.
+- [ ] Doctor enters her procedures and crew ("Your crew").
 - [ ] Install the PWA on every phone; enable notifications; link Telegram.
 - [ ] Print the first week's template.

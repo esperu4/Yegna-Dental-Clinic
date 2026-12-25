@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getPlatformProxy } from 'wrangler';
-import { type EnrolResponse, uuidv7 } from '@yegna/shared';
+import { type EnrolResponse, type JoinCode, uuidv7 } from '@yegna/shared';
 import { app } from '../src/index.ts';
+import { randomHex, sha256Hex } from '../src/lib/crypto.ts';
 import { meterD1 } from '../src/lib/queryMeter.ts';
 
 const MIGRATIONS = join(import.meta.dirname, '..', '..', '..', 'packages', 'db', 'migrations');
@@ -76,17 +77,65 @@ export function caller(env: Env): Call {
 
 export async function setupDoctor(call: Call, name = 'Dr. Selam', pin = '258014') {
   const res = await call('POST', '/setup', {
-    body: { code: SETUP_CODE, userId: uuidv7(), name, pin, deviceLabel: 'Doctor phone' },
+    body: {
+      code: SETUP_CODE,
+      secret: randomHex(32),
+      userId: uuidv7(),
+      name,
+      pin,
+      deviceLabel: 'Doctor phone',
+    },
   });
   if (res.status !== 201) throw new Error(`setup failed: ${res.status} ${JSON.stringify(res.json)}`);
   return res.json as unknown as EnrolResponse;
 }
 
-export async function addStaff(call: Call, doctorToken: string, name: string, pin: string) {
+/** A crew member who has not joined on any phone yet. */
+export async function addStaff(call: Call, doctorToken: string, name: string) {
   const id = uuidv7();
-  const res = await call('POST', '/admin/users', { token: doctorToken, body: { id, name, pin } });
+  const res = await call('POST', '/admin/users', { token: doctorToken, body: { id, name } });
   if (res.status !== 201) throw new Error(`add staff failed: ${res.status}`);
   return id;
+}
+
+/** The Doctor gets a code for this person. */
+export async function getCode(call: Call, doctorToken: string, userId: string) {
+  const res = await call('POST', `/admin/users/${userId}/code`, { token: doctorToken });
+  if (res.status !== 201) throw new Error(`code failed: ${res.status} ${JSON.stringify(res.json)}`);
+  return res.json as unknown as JoinCode;
+}
+
+/** A phone that is not in: it has its own secret and id, and an address. */
+export function newPhone(call: Call, ip = '10.20.30.40') {
+  const secret = randomHex(32);
+  const phoneId = randomHex(16);
+  const headers = { 'CF-Connecting-IP': ip };
+  const post = (path: string, body: object) => call('POST', path, { body, headers });
+  return {
+    secret,
+    use: (code: string) => post('/join/code', { code, secret, phoneId, device: 'Android' }),
+    status: async () => (await post('/join/status', { secret })).json,
+    finish: (pin = '4731') => post('/join/finish', { secret, pin }),
+    recover: (code: string, pin = '613947') => post('/recover', { code, secret, pin, device: 'iPhone' }),
+    checkPaper: (code: string) => post('/recover/check', { code }),
+  };
+}
+
+/** The whole way in: a code, the right numbers, the Doctor's yes, a PIN. */
+export async function joinStaff(
+  call: Call,
+  doctorToken: string,
+  name: string,
+  pin = '4731',
+  existingId?: string,
+) {
+  const code = await getCode(call, doctorToken, existingId ?? (await addStaff(call, doctorToken, name)));
+  const phone = newPhone(call);
+  await phone.use(code.code);
+  await call('POST', `/admin/joins/${code.id}/answer`, { token: doctorToken, body: { yes: true } });
+  const res = await phone.finish(pin);
+  if (res.status !== 201) throw new Error(`join failed: ${res.status} ${JSON.stringify(res.json)}`);
+  return res.json as unknown as EnrolResponse;
 }
 
 /** Empty every app table between tests (children before parents, for foreign keys). */
@@ -102,7 +151,8 @@ export async function resetDb(env: Env) {
     'imports',
     'devices',
     'telegram_link_codes',
-    'invites',
+    'joins',
+    'recovery_codes',
   ];
   const names = tables.results
     .map((t) => t.name)
@@ -119,4 +169,16 @@ export function countingD1(d1: D1Database) {
   let meter = meterD1(d1);
   const db = new Proxy(d1, { get: (_t, prop) => Reflect.get(meter.d1, prop) as unknown });
   return { db, queries: () => meter.used(), reset: () => (meter = meterD1(d1)) };
+}
+
+/** A phone that signed in before ADR 0014 (a name and a PIN, a random token) and is still in. */
+export async function olderPhone(env: Env, userId: string, label = 'Tablet') {
+  const token = randomHex(32);
+  const deviceId = uuidv7();
+  await env.DB.prepare(
+    'INSERT INTO devices (id, user_id, token_hash, label, created_at) VALUES (?, ?, ?, ?, ?)',
+  )
+    .bind(deviceId, userId, await sha256Hex(token), label, Date.now() - 86_400_000)
+    .run();
+  return { token, deviceId };
 }

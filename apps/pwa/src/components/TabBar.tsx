@@ -8,6 +8,7 @@ import { t } from '../i18n/index.ts';
 import { useApprovals, useCallList } from '../lib/dayData.ts';
 import { type Route, go, route } from '../lib/router.ts';
 import { session } from '../lib/session.ts';
+import { Icon as LineIcon } from './icons.tsx';
 
 /** Line icons, 24 × 24, drawn with the app's stroke style. */
 const ICONS = {
@@ -54,6 +55,9 @@ export function TabBar() {
   return (
     <>
       <nav class="tabbar" aria-label={t('tabs.label')}>
+        <span class="rail-mark" aria-hidden="true">
+          <LineIcon name="tooth" size={34} />
+        </span>
         {tab('home', 'today', t('home.title'), t('home.title'))}
         {tab('calls', 'calls', t('tabs.calls'), t('calls.nav', { n: calls?.length ?? 0 }), calls?.length)}
         {isDoctor
@@ -80,11 +84,11 @@ export function TabBar() {
             <div class="row-group">
               {(
                 [
-                  ['print', 'print.nav'],
-                  ['imports', 'imports.nav'],
-                  ['settings', 'nav.settings'],
+                  ['print', 'print.nav', 'print'],
+                  ['imports', 'imports.nav', 'photo'],
+                  ['settings', 'nav.settings', 'settings'],
                 ] as const
-              ).map(([to, label]) => (
+              ).map(([to, label, icon]) => (
                 <button
                   type="button"
                   class="row"
@@ -93,8 +97,13 @@ export function TabBar() {
                     go(to);
                   }}
                 >
-                  <span>{t(label)}</span>
-                  <span aria-hidden="true">›</span>
+                  <span class="row-label">
+                    <LineIcon name={icon} />
+                    {t(label)}
+                  </span>
+                  <span aria-hidden="true">
+                    <LineIcon name="forward" size={18} />
+                  </span>
                 </button>
               ))}
             </div>

@@ -3,17 +3,19 @@
  * notices for refused changes and clashes (PRD §7.5). Every action writes to the working copy
  * and syncs (it works offline); only actions the server accepts are offered (cardActions).
  */
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { BookingRow, PatientRow, SyncRejectReason } from '@yegna/shared/client';
 import { utcToLocal } from '@yegna/time';
 import { type MessageKey, locale, t } from '../i18n/index.ts';
 import { db } from '../lib/db.ts';
-import { formatDate, formatPhone, formatTime } from '../lib/format.ts';
+import { formatDate, formatPhone, formatShortDate, formatTime, initialOf } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { go } from '../lib/router.ts';
 import { type CardAction, cardActions } from '../lib/schedule.ts';
 import { session } from '../lib/session.ts';
 import { sync } from '../lib/sync.ts';
+import { ReasonForm } from './ReasonForm.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { useAction } from './ui.tsx';
 
 const STATUS_KEYS: Record<BookingRow['status'], MessageKey> = {
@@ -70,6 +72,7 @@ export function BookingDetails(props: {
     return { booking, patient: patient?.deletedAt == null ? patient : undefined, procedure };
   }, [props.bookingId]);
   const { busy, error, run } = useAction();
+  const [cancelling, setCancelling] = useState(false);
   const role = session.current.value?.user.role ?? 'staff';
   // The booking vanished (e.g. a refused create was rolled back): close the sheet.
   useEffect(() => {
@@ -83,72 +86,126 @@ export function BookingDetails(props: {
     if (action === 'call') return;
     if (action === 'reschedule') return props.onMove(booking, patient);
     if (action === 'bookNext') return patient && props.onBookNext(patient);
-    if (action === 'cancel') {
-      const reason = prompt(t('action.cancel.reason'))?.trim();
-      if (!reason) return;
-      void run(() =>
-        sync
-          .write('bookings', 'update', { status: 'cancelled', cancelReason: reason }, booking.id)
-          .then(props.onClose),
-      );
-      return;
-    }
+    if (action === 'cancel') return setCancelling(true);
     void run(() =>
       sync.write('bookings', 'update', { status: STATUS_FOR[action] }, booking.id).then(() => undefined),
     );
   }
 
+  const actions = cardActions(booking, role, Date.now())
+    // Booking the next visit needs the patient; the other actions work without it.
+    .filter((action) => patient || (action !== 'bookNext' && action !== 'call'));
+  // One clear next step; the rest are smaller, and cancelling sits apart.
+  const main = MAIN_ACTIONS.find((a) => actions.includes(a));
+  const more = actions.filter((a) => a !== main && a !== 'cancel');
+
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <section class="sheet stack" aria-label={patient?.name ?? t('status.clash')}>
-        <h2 class="step-title">{patient?.name ?? '…'}</h2>
-        <p>
-          {formatDate(date)} · {formatTime(minutes)} · {t('common.minutes', { n: booking.durationMin })}
-          {procedure
-            ? ` · ${procedure.code} ${locale.value === 'am' ? procedure.nameAm : procedure.nameEn}`
-            : ''}
-        </p>
-        <StatusChip booking={booking} />
-        {booking.note ? <p class="muted">{booking.note}</p> : null}
+      <section class="sheet stack details" aria-label={patient?.name ?? t('status.clash')}>
+        <header class="details-head">
+          <span class="avatar" aria-hidden="true">
+            {initialOf(patient?.name)}
+          </span>
+          <div>
+            <h2 class="step-title">{patient?.name ?? '…'}</h2>
+            <StatusChip booking={booking} />
+          </div>
+        </header>
+        <dl class="facts">
+          <div>
+            <dt>{t('sheet.time')}</dt>
+            <dd>{formatTime(minutes)}</dd>
+          </div>
+          <div>
+            <dt>{t('sheet.duration')}</dt>
+            <dd>{t('common.minutes', { n: booking.durationMin })}</dd>
+          </div>
+          <div>
+            <dt>{t('day.title')}</dt>
+            <dd>{formatShortDate(date, utcToLocal(Date.now()).date)}</dd>
+          </div>
+        </dl>
+        {procedure ? (
+          <p class="details-procedure">
+            <span class="code" style={{ background: procedure.color }}>
+              {procedure.code}
+            </span>
+            {locale.value === 'am' ? procedure.nameAm : procedure.nameEn}
+          </p>
+        ) : null}
+        {booking.note ? <p class="banner">{booking.note}</p> : null}
         {booking.status === 'clash' ? <p class="banner warn">{t('notice.clash.move')}</p> : null}
         {booking.status === 'needs_fixing' ? <p class="banner warn">{t('notice.needsFixing.move')}</p> : null}
-        <div class="actions">
-          {cardActions(booking, role, Date.now())
-            // Booking the next visit needs the patient; the other actions work without it.
-            .filter((action) => patient || (action !== 'bookNext' && action !== 'call'))
-            .map((action) =>
-              action === 'call' ? (
-                patient ? (
-                  <a class="button" href={`tel:${patient.phoneE164}`}>
-                    {t(ACTION_KEYS.call)} {formatPhone(patient.phoneE164)}
+        {cancelling ? (
+          <ReasonForm
+            confirm={t('action.cancel')}
+            busy={busy}
+            onKeep={() => setCancelling(false)}
+            onConfirm={(reason) =>
+              void run(() =>
+                sync
+                  .write('bookings', 'update', { status: 'cancelled', cancelReason: reason }, booking.id)
+                  .then(props.onClose),
+              )
+            }
+          />
+        ) : (
+          <>
+            {main ? (
+              <button type="button" class="primary big" disabled={busy} onClick={() => act(main)}>
+                <Icon name="check" />
+                {t(ACTION_KEYS[main])}
+              </button>
+            ) : null}
+            <div class="action-grid">
+              {more.map((action) =>
+                action === 'call' ? (
+                  <a class="button" href={`tel:${patient!.phoneE164}`}>
+                    <Icon name="call" />
+                    <span>
+                      {t(ACTION_KEYS.call)} <small>{formatPhone(patient!.phoneE164)}</small>
+                    </span>
                   </a>
-                ) : null
-              ) : (
-                <button
-                  type="button"
-                  class={
-                    action === 'cancel'
-                      ? 'danger'
-                      : action === 'approve' || action === 'arrived' || action === 'done'
-                        ? 'primary'
-                        : undefined
-                  }
-                  disabled={busy}
-                  onClick={() => act(action)}
-                >
-                  {t(ACTION_KEYS[action])}
-                </button>
-              ),
-            )}
-        </div>
+                ) : (
+                  <button type="button" disabled={busy} onClick={() => act(action)}>
+                    <Icon name={ACTION_ICONS[action] ?? 'check'} />
+                    <span>{t(ACTION_KEYS[action])}</span>
+                  </button>
+                ),
+              )}
+            </div>
+          </>
+        )}
         {error ? <p class="banner error">{error}</p> : null}
-        <button type="button" onClick={props.onClose}>
-          {t('common.close')}
-        </button>
+        {cancelling ? null : (
+          <div class="actions spread">
+            {actions.includes('cancel') ? (
+              <button type="button" class="danger quiet" disabled={busy} onClick={() => act('cancel')}>
+                {t('action.cancel')}
+              </button>
+            ) : (
+              <span />
+            )}
+            <button type="button" onClick={props.onClose}>
+              {t('common.close')}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
 }
+
+/** The next step for a booking, in the order they happen; the first one allowed is the big button. */
+const MAIN_ACTIONS: readonly CardAction[] = ['approve', 'arrived', 'done'];
+
+const ACTION_ICONS: Partial<Record<CardAction, IconName>> = {
+  noShow: 'close',
+  reschedule: 'move',
+  bookNext: 'next',
+  arrived: 'check',
+  done: 'check',
+};
 
 const REASON_KEYS: Partial<Record<SyncRejectReason, MessageKey>> = {
   closed_day: 'sheet.error.closed',

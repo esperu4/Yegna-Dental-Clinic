@@ -198,7 +198,7 @@ export async function prefetch(
  */
 export async function applyOp(ctx: OpContext, op: SyncOp): Promise<OpResult | null> {
   const { role, id: userId } = ctx.session.user;
-  // A device acts for the one user it was enrolled by.
+  // A device acts for the one user it was let in as.
   if (op.userId !== userId) return storeRejection(ctx, op, 'forbidden', null);
   const fields = parseOpFields(op.entity, op.kind, op.entityId, op.fields);
   // Invalid ops are refused but not stored: the answer follows from the op alone, so a re-send

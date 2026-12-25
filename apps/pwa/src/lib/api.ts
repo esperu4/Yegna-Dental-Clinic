@@ -1,14 +1,20 @@
 /** Thin client for the Yegna API. Never logs request bodies (they may hold names or phones). */
+import { signal } from '@preact/signals';
 import type { ApiErrorCode } from '@yegna/shared/client';
 
 declare const __API_URL__: string;
 export const API_URL: string = typeof __API_URL__ === 'string' ? __API_URL__ : 'http://localhost:8787';
+
+/** The server does not know an address this app asked for: this is an old copy (App.tsx). */
+export const outdated = signal(false);
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: ApiErrorCode | 'offline' | 'server_error',
     readonly retryAfterMs?: number,
+    /** Tries left before this phone is closed out (a wrong join or paper code). */
+    readonly triesLeft?: number,
   ) {
     super(code);
   }
@@ -59,14 +65,16 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
         throw new ApiError(0, 'offline');
       }
     }
-    let data: { error?: ApiErrorCode; retryAfterMs?: number };
+    let data: { error?: ApiErrorCode; retryAfterMs?: number; triesLeft?: number };
     try {
       data = (await res.json()) as typeof data;
     } catch {
       // An unreadable body (cut off, or an HTML error page from a proxy) is never taken as success.
       throw new ApiError(res.ok ? 0 : res.status, res.ok ? 'offline' : 'server_error');
     }
-    if (!res.ok) throw new ApiError(res.status, data.error ?? 'server_error', data.retryAfterMs);
+    if (data.error === 'update_required') outdated.value = true;
+    if (!res.ok)
+      throw new ApiError(res.status, data.error ?? 'server_error', data.retryAfterMs, data.triesLeft);
     return data as T;
   } finally {
     clearTimeout(timer);

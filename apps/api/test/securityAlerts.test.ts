@@ -1,13 +1,22 @@
 /**
- * Sign-in alerts to the Doctor (privacy review 2026-12-10, ADR 0005 amendment): a new phone signed
- * in, an invite redeemed, a lockout after wrong PINs; once per event, Doctors only.
+ * Alerts about the door to the Doctor (ADR 0014): a right code waiting for a yes, wrong codes, the
+ * paper code used, wrong PINs; once per event, Doctors only.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { type EnrolResponse, uuidv7 } from '@yegna/shared';
+import { type EnrolResponse } from '@yegna/shared';
 import { SECURITY_LOOKBACK_MS } from '../src/jobs/team.ts';
 import { alertSecurityNow } from '../src/jobs/dispatch.ts';
 import type { Notifier, OutgoingMessage } from '../src/notify/notifier.ts';
-import { type Call, addStaff, caller, createTestEnv, resetDb, setupDoctor } from './helpers.ts';
+import {
+  type Call,
+  caller,
+  countingD1,
+  createTestEnv,
+  joinStaff,
+  newPhone,
+  resetDb,
+  setupDoctor,
+} from './helpers.ts';
 
 let env: Env;
 let dispose: () => Promise<void>;
@@ -41,60 +50,79 @@ beforeEach(async () => {
 });
 
 describe('security alerts', () => {
-  it('tells the Doctor once when a phone signs in to an account', async () => {
-    const staffId = await addStaff(call, doctor.token, 'Hana', '473196');
-    await link(staffId, STAFF_CHAT);
-    const res = await call('POST', '/enrol', {
-      body: { name: 'Hana', pin: '473196', deviceLabel: 'Front desk' },
-    });
-    expect(res.status).toBe(201);
+  const texts = (bot: FakeTelegram) => bot.sent.map((x) => x.message.text);
 
+  it('asks the Doctor once when a right code is used, and tells nobody else', async () => {
+    const hana = await joinStaff(call, doctor.token, 'Hana');
+    await link(hana.user.id, STAFF_CHAT);
     const bot = new FakeTelegram();
     await alertSecurityNow(env, Date.now(), bot);
-    expect(bot.sent).toHaveLength(1);
-    expect(bot.sent[0]!.chatId).toBe(DOCTOR_CHAT);
-    expect(bot.sent[0]!.message.text).toMatch(/^🔐 New phone signed in: Hana · Front desk/);
+    await alertSecurityNow(env, Date.now(), bot);
+    expect(bot.sent.map((x) => x.chatId)).toEqual([DOCTOR_CHAT]);
+    expect(texts(bot)[0]).toMatch(/^👋 Is this Hana\? Hana’s code was just used/);
     expect(bot.sent[0]!.message.buttons?.[0]?.[0]).toMatchObject({
-      url: expect.stringMatching(/#\/devices$/),
+      url: expect.stringMatching(/#\/users$/),
     });
-
-    // Running again (the hourly job, or another event) sends nothing twice; Staff get nothing.
-    await alertSecurityNow(env, Date.now(), bot);
-    expect(bot.sent).toHaveLength(1);
   });
 
-  it('covers phones joined from an invite link', async () => {
-    const created = await call('POST', '/admin/users', {
-      token: doctor.token,
-      body: { id: uuidv7(), name: 'Abel' },
-    });
-    const token = (created.json.invite as { token: string }).token;
-    await call('POST', '/join', { body: { token, pin: '581937', deviceLabel: 'Abel · Android' } });
+  it('does not ask about a phone that has been waiting for long', async () => {
+    await joinStaff(call, doctor.token, 'Hana');
+    const bot = new FakeTelegram();
+    await alertSecurityNow(env, Date.now() + 11 * 60_000, bot);
+    expect(bot.sent).toHaveLength(0);
+  });
 
+  it('tells of five wrong codes once, though the phone and its network both close', async () => {
+    const phone = newPhone(call);
+    for (let i = 0; i < 5; i++) await phone.use(String(100_000 + i));
     const bot = new FakeTelegram();
     await alertSecurityNow(env, Date.now(), bot);
-    expect(bot.sent.map((s) => s.message.text)).toEqual([
-      expect.stringMatching(/^🔐 New phone signed in: Abel · Android \(/),
-    ]);
+    expect(texts(bot)).toEqual([expect.stringMatching(/^🔒 Someone tried to get in/)]);
   });
 
-  it('sends one alert for a lockout after five wrong PINs', async () => {
+  it('tells when the paper code is used, though it signs the old phone out', async () => {
+    const paper = await call('POST', '/admin/paper-code', { token: doctor.token, body: { pin: '258014' } });
+    await newPhone(call).recover(paper.json.code as string);
+    const bot = new FakeTelegram();
+    await alertSecurityNow(env, Date.now(), bot);
+    expect(texts(bot)).toEqual([expect.stringMatching(/^🔐 Your paper code was used on a new phone/)]);
+  });
+
+  it('tells of five wrong PINs on a phone that is in', async () => {
     for (let i = 0; i < 5; i++) {
-      await call('POST', '/enrol', { body: { name: 'Dr. Selam', pin: `11122${i}`, deviceLabel: 'x' } });
+      await call('POST', '/me/pin', { token: doctor.token, body: { currentPin: '000000', pin: '582914' } });
     }
     const bot = new FakeTelegram();
     await alertSecurityNow(env, Date.now(), bot);
-    expect(bot.sent).toHaveLength(1);
-    expect(bot.sent[0]!.message.text).toMatch(/^🔒 Several wrong PINs were tried/);
+    expect(texts(bot)).toEqual([expect.stringMatching(/^🔒 Several wrong PINs were tried on a phone/)]);
+  });
+
+  it('a flood of wrong codes never hides a used paper code, nor eats the hour’s budget', async () => {
+    const at = Date.now();
+    await env.DB.batch(
+      Array.from({ length: 60 }, (_, i) =>
+        env.DB.prepare(
+          "INSERT INTO audit_log (id, entity, entity_id, action, at) VALUES (?, 'auth', ?, 'lockout', ?)",
+        ).bind(`flood-${i}`, `door:join:ip:${i}`, at - i * 5 * 60_000),
+      ),
+    );
+    const paper = await call('POST', '/admin/paper-code', { token: doctor.token, body: { pin: '258014' } });
+    await newPhone(call).recover(paper.json.code as string);
+    const bot = new FakeTelegram();
+    await alertSecurityNow(env, Date.now(), bot);
+    expect(texts(bot)[0]).toMatch(/^🔐 Your paper code was used/);
+    expect(bot.sent.length).toBeLessThanOrEqual(8); // five hours of flood: one message an hour
+    const counter = countingD1(env.DB);
+    await alertSecurityNow({ ...env, DB: counter.db }, Date.now(), bot);
+    expect(counter.queries()).toBeLessThanOrEqual(3);
   });
 
   it('ignores events older than the look-back, and does nothing without a linked Doctor', async () => {
-    await addStaff(call, doctor.token, 'Hana', '473196');
-    await call('POST', '/enrol', { body: { name: 'Hana', pin: '473196', deviceLabel: 'Front desk' } });
+    const phone = newPhone(call);
+    for (let i = 0; i < 5; i++) await phone.use(String(100_000 + i));
     const bot = new FakeTelegram();
     await alertSecurityNow(env, Date.now() + SECURITY_LOOKBACK_MS + 60_000, bot);
     expect(bot.sent).toHaveLength(0);
-
     await env.DB.prepare('UPDATE users SET telegram_chat_id = NULL').run();
     await alertSecurityNow(env, Date.now(), bot);
     expect(bot.sent).toHaveLength(0);

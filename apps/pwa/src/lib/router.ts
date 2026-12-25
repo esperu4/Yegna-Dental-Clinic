@@ -15,7 +15,7 @@ export type Route =
   | 'print'
   | 'imports'
   | 'patients'
-  /** Signed out only: `#/setup/<code>` (the Doctor's setup link), `#/join/<token>` (an invite). */
+  /** Signed out only: `#/setup/<code>` (the Doctor's setup link), `#/join/<6 numbers>` (a QR code). */
   | 'setup'
   | 'join';
 const ROUTES: readonly Route[] = [
@@ -61,6 +61,11 @@ if (typeof window !== 'undefined') {
 
 export function go(to: Route, param?: string): void {
   location.hash = to === 'home' ? '' : `/${to}${param ? `/${encodeURIComponent(param)}` : ''}`;
+}
+
+/** Like `go`, but the page left behind is not in the way of "back". */
+export function goInstead(to: Route): void {
+  location.replace(`#${to === 'home' ? '' : `/${to}`}`);
 }
 
 export function back(): void {

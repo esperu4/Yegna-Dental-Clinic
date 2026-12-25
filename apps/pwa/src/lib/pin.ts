@@ -13,6 +13,8 @@ export interface PinVerifier {
   salt: string;
   hash: string;
   iterations: number;
+  /** How many numbers it has, so the lock screen opens at the last one. Absent on older PINs. */
+  length?: number;
 }
 
 async function derive(pin: string, salt: string, iterations: number): Promise<string> {
@@ -27,7 +29,7 @@ async function derive(pin: string, salt: string, iterations: number): Promise<st
 
 export async function makeVerifier(pin: string): Promise<PinVerifier> {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-  return { salt, hash: await derive(pin, salt, ITERATIONS), iterations: ITERATIONS };
+  return { salt, hash: await derive(pin, salt, ITERATIONS), iterations: ITERATIONS, length: pin.length };
 }
 
 export async function checkVerifier(pin: string, v: PinVerifier): Promise<boolean> {

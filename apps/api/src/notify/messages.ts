@@ -381,36 +381,62 @@ export interface SecurityEvent {
   minutes: number;
 }
 
-/**
- * A phone was signed in to someone's account (name and PIN, or an invite link). Names are team
- * members, never patients. A phone the Doctor does not recognise is signed out in Settings → Phones.
- */
-export function newPhoneAlert(
+/** A right code was just used: the Doctor's yes is asked in the app, never here (ADR 0014). */
+export function joinAskAlert(
   r: Recipient,
-  e: SecurityEvent & { name: string; device: string },
+  e: SecurityEvent & { name: string },
   pwaUrl: string,
 ): OutgoingMessage {
-  // New phones are named "Hana · Android" by the app: don't repeat the name.
-  const who = e.device.startsWith(e.name) ? e.device : [e.name, e.device].filter(Boolean).join(' · ');
+  return {
+    text: say(
+      r,
+      `👋 ይህ ${cut(e.name, 40)} ነው? የ${cut(e.name, 40)} ኮድ አሁን በአንድ ስልክ ላይ ጥቅም ላይ ውሏል። እርስዎ በመተግበሪያው ውስጥ እስኪፈቅዱ ማንም አይገባም።`,
+      `👋 Is this ${cut(e.name, 40)}? ${cut(e.name, 40)}’s code was just used on a phone. Nobody is in until you say yes in the app.`,
+    ),
+    buttons: [[openApp(r, `${pwaUrl}/#/users`, 'መተግበሪያውን ክፈት', 'Open the app')]],
+  };
+}
+
+/** The paper code was used: the Doctor's other phones are out. */
+export function paperCodeAlert(r: Recipient, e: SecurityEvent, pwaUrl: string): OutgoingMessage {
   const when = `${dateOf(r, e.date)} ${timeOf(r, e.minutes)}`;
   return {
     text: say(
       r,
-      `🔐 አዲስ ስልክ ገብቷል፦ ${cut(who, 60)} (${when})። እርስዎ ወይም ቡድንዎ ካልሆናችሁ በማስተካከያ → ስልኮች ያስወጡት።`,
-      `🔐 New phone signed in: ${cut(who, 60)} (${when}). If this wasn't you or your team, sign it out in Settings → Phones.`,
+      `🔐 የወረቀት ኮድዎ በአዲስ ስልክ ላይ ጥቅም ላይ ውሏል (${when})። የቀድሞ ስልክዎ ወጥቷል። እርስዎ ካልሆኑ መተግበሪያውን ለሚያስተዳድርልዎ ሰው አሁኑኑ ይደውሉ።`,
+      `🔐 Your paper code was used on a new phone (${when}). Your old phone is signed out. If this wasn't you, call the person who looks after the app right away.`,
     ),
     buttons: [[openApp(r, `${pwaUrl}/#/devices`, 'ስልኮችን ክፈት', 'Open Phones')]],
   };
 }
 
-/** Several wrong PINs: a name or a network was locked for a few minutes. */
+/** Five wrong codes from one phone outside, or ten from many places, which cancel the open codes. */
+export function strangerAlert(r: Recipient, e: SecurityEvent, kind: 'phone' | 'cancelled'): OutgoingMessage {
+  const when = `${dateOf(r, e.date)} ${timeOf(r, e.minutes)}`;
+  return {
+    text:
+      kind === 'phone'
+        ? say(
+            r,
+            `🔒 አንድ ሰው ለመግባት ሞክሯል (${when})። ከአንድ ስልክ አምስት የተሳሳቱ ኮዶች። ማንም አልገባም፤ በሩንም ዘግተንበታል።`,
+            `🔒 Someone tried to get in (${when}). Five wrong codes from one phone. Nobody got in, and we closed the door on it.`,
+          )
+        : say(
+            r,
+            `🔒 አንድ ሰው ለመግባት ሞክሯል (${when})። አሥር የተሳሳቱ ኮዶች ገብተዋል። ማንም አልገባም። ክፍት የነበሩ ኮዶችን ሰርዘናል፤ ካስፈለገዎት አዲስ ይፍጠሩ።`,
+            `🔒 Someone tried to get in (${when}). Ten wrong codes were typed. Nobody got in. We cancelled the open codes: make a new one if you need it.`,
+          ),
+  };
+}
+
+/** Several wrong PINs on a phone that is in: someone tried to change a PIN or make a paper code. */
 export function lockoutAlert(r: Recipient, e: SecurityEvent, pwaUrl: string): OutgoingMessage {
   const when = `${dateOf(r, e.date)} ${timeOf(r, e.minutes)}`;
   return {
     text: say(
       r,
-      `🔒 ብዙ የተሳሳቱ ፒኖች ተሞክረዋል (${when})፤ መግባት ለጥቂት ደቂቃዎች ታግዷል። ቡድንዎ ካልሆነ በማስተካከያ → ስልኮች ያልታወቀ ስልክ እንደሌለ ያረጋግጡ።`,
-      `🔒 Several wrong PINs were tried (${when}), so sign-in is paused for a few minutes. If this wasn't your team, check Settings → Phones for a phone you don't know.`,
+      `🔒 ገብቶ ባለ ስልክ ላይ ብዙ የተሳሳቱ ፒኖች ተሞክረዋል (${when})፤ ፒን መቀየር ለጥቂት ደቂቃዎች ታግዷል። ቡድንዎ ካልሆነ በማስተካከያ → ስልኮች ያንን ስልክ ያስወጡት።`,
+      `🔒 Several wrong PINs were tried on a phone that is signed in (${when}), so changing a PIN is paused for a few minutes. If this wasn't your team, sign that phone out in Settings → Phones.`,
     ),
     buttons: [[openApp(r, `${pwaUrl}/#/devices`, 'ስልኮችን ክፈት', 'Open Phones')]],
   };

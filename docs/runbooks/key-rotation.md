@@ -24,9 +24,11 @@ General rules:
 
 ## Phones and PINs (no secret to store)
 
-- **A lost or stolen phone:** the Doctor opens **Settings → Phones** and taps **Sign out this phone** on it. The next time it is online, it wipes its copy of the schedule (PRD §7.9). Device tokens are stored only as hashes, so nothing needs rotating.
-- **Someone left the clinic:** the Doctor taps **Disable** on their account in **Settings → Staff accounts**. That signs out all their phones and unlinks their Telegram.
-- **A Staff PIN may be known:** the Doctor taps **New PIN** for that person in **Settings → Staff accounts**.
+- **A lost or stolen phone (crew):** the Doctor opens **Your crew** → the name → **New phone for …**; once the new phone is in, the old one is signed out. No new phone yet? **Settings → Phones → Sign out this phone**. The next time the lost phone is online, it wipes its copy of the schedule (PRD §7.9). Device tokens are stored only as hashes, so nothing needs rotating.
+- **The Doctor's phone:** the paper code on a new phone (`unlock-enrolment.md`). It signs out the old one.
+- **The paper code may have been seen:** **Settings → Make a new paper code**. The old one stops at once.
+- **Someone left the clinic:** **Your crew** → the name → **Remove from the clinic**. That signs out all their phones and unlinks their Telegram.
+- **A crew PIN may be known:** it opens only that person's own phone. They change it in **Settings → Change my PIN**; if they forgot it, **New phone for …** gives a new code.
 - **The Doctor's own PIN may be known:** the Doctor opens **Settings → Change my PIN**, types the current PIN and a new one. Their other phones are signed out. If the Doctor is locked out, see `unlock-enrolment.md`.
 
 ## After a leak

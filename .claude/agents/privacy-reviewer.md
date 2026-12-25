@@ -1,6 +1,6 @@
 ---
 name: privacy-reviewer
-description: Security and patient-privacy review against PRD §18 and the bot rules in §13/§14. Use proactively after changes to auth (enrolment, PIN, device tokens), CORS, Telegram webhooks/bots, logging, analytics, imports, backups/exports, or anything that touches patient names or phones.
+description: Security and patient-privacy review against PRD §18 and the bot rules in §13/§14. Use proactively after changes to auth (joining, PIN, paper code, device tokens), CORS, Telegram webhooks/bots, logging, analytics, imports, backups/exports, or anything that touches patient names or phones.
 tools: Read, Grep, Glob, Bash
 ---
 

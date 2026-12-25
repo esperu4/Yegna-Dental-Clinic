@@ -19,14 +19,15 @@ async function setup() {
   const fetchImpl = (async (url: string, init: RequestInit) => {
     if (server.offline) throw new TypeError('Failed to fetch');
     const path = new URL(url).pathname;
-    if (path === '/enrol') return json({ token: 'a'.repeat(64), deviceId: 'd1', user });
+    if (path.startsWith('/join/')) return json({ token: 'a'.repeat(64), deviceId: 'd1', user });
     const patch = JSON.parse(init.body as string);
     server.patches.push(patch);
     return json({ deviceId: 'd1', user: { ...user, ...patch } });
   }) as unknown as typeof fetch;
   const db = new YegnaDb(`prefs-${n++}`);
   const session = createSession({ db, fetchImpl });
-  await session.enrol({ name: 'Hana', pin: '4731', deviceLabel: 'x' });
+  await session.useCode('482915', 'Android');
+  await session.finishJoin('4731');
   return { server, db, session, prefs: createPreferences({ db, session }) };
 }
 

@@ -12,7 +12,14 @@ export default defineConfig({
     baseURL: 'http://localhost:5173',
     ...devices['Pixel 7'],
     trace: 'retain-on-failure',
+    // A step that can't be done says so soon, instead of using up the whole test's time.
+    actionTimeout: 15_000,
   },
+  // A stranger's wrong codes close the door for the network all these phones are on: last of all.
+  projects: [
+    { name: 'app', testIgnore: 'stranger.spec.ts' },
+    { name: 'stranger', testMatch: 'stranger.spec.ts', dependencies: ['app'] },
+  ],
   webServer: [
     {
       command: 'node e2e/start-api.mjs',

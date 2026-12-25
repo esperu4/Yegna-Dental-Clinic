@@ -1,15 +1,20 @@
 import { useEffect } from 'preact/hooks';
 import { locale, t } from './i18n/index.ts';
+import { outdated } from './lib/api.ts';
+import { doorWatch } from './lib/door.ts';
 import { preferences } from './lib/preferences.ts';
-import { route } from './lib/router.ts';
+import { goInstead, route } from './lib/router.ts';
 import { session } from './lib/session.ts';
 import { sync } from './lib/sync.ts';
-import { Devices, Users } from './screens/Admin.tsx';
+import { Crew, Devices } from './screens/Admin.tsx';
 import { ClinicHours, Procedures, SetupWizard } from './screens/ClinicSetup.tsx';
 import { Holidays } from './screens/Holidays.tsx';
 import { Approvals } from './screens/Approvals.tsx';
 import { Calls } from './screens/Calls.tsx';
 import { Home } from './screens/Today.tsx';
+import { DoorGate } from './screens/DoorGate.tsx';
+import { Intro } from './screens/Intro.tsx';
+import { UpdateNeeded } from './screens/UpdateNeeded.tsx';
 import { Lock } from './screens/Lock.tsx';
 import { Patients } from './screens/Patients.tsx';
 import { Settings } from './screens/Settings.tsx';
@@ -47,10 +52,20 @@ export function App() {
     return () => window.removeEventListener('online', flush);
   }, [status]);
 
+  // A setup or join link opened on a phone that is already in: its code leaves the address bar.
+  const linked = route.value === 'setup' || route.value === 'join';
+  useEffect(() => {
+    if ((status === 'ready' || status === 'locked') && linked) goInstead('home');
+  }, [status, linked]);
+
+  const isDoctor = session.current.value?.user.role === 'doctor';
+  useEffect(() => (status === 'ready' && isDoctor ? doorWatch.start() : undefined), [status, isDoctor]);
+
   useEffect(() => {
     document.documentElement.lang = locale.value;
   }, [locale.value]);
 
+  if (outdated.value) return <UpdateNeeded />;
   switch (session.status.value) {
     case 'loading':
       return <p class="loading">{t('common.loading')}</p>;
@@ -59,14 +74,15 @@ export function App() {
     case 'locked':
       return <Lock />;
   }
+  if (session.intro.value) return <Intro intro={session.intro.value} />;
   const screen = <Screens />;
   // The main screens share the bottom tab bar; the pages under Settings keep their back button.
   const tabbed =
     route.value === 'home' ||
     route.value === 'calls' ||
     route.value === 'patients' ||
-    (route.value === 'approvals' && session.current.value?.user.role === 'doctor');
-  return tabbed ? (
+    (route.value === 'approvals' && isDoctor);
+  const page = tabbed ? (
     <div class="with-tabs">
       {screen}
       <TabBar />
@@ -74,6 +90,7 @@ export function App() {
   ) : (
     screen
   );
+  return isDoctor ? <DoorGate>{page}</DoorGate> : page;
 }
 
 function Screens() {
@@ -86,7 +103,7 @@ function Screens() {
     case 'settings':
       return <Settings />;
     case 'users':
-      return isDoctor ? <Users /> : <Home />;
+      return isDoctor ? <Crew /> : <Home />;
     case 'devices':
       return isDoctor ? <Devices /> : <Home />;
     case 'procedures':

@@ -4,6 +4,7 @@
  * least one procedure exists (the code legend would be empty).
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { Icon } from '../components/icons.tsx';
 import { type SheetTemplate } from '@yegna/shared/client';
 import {
   type Weekday,
@@ -94,11 +95,11 @@ export function Print() {
         <p class="muted">{t(`print.template.${template}.about`)}</p>
         <div class="day-picker">
           <button type="button" class="icon" onClick={() => step(-1)} aria-label={t('print.previous')}>
-            ‹
+            <Icon name="back" />
           </button>
           <span class="print-period">{layout.title}</span>
           <button type="button" class="icon" onClick={() => step(1)} aria-label={t('print.next')}>
-            ›
+            <Icon name="forward" />
           </button>
         </div>
         {canPrint ? (

@@ -1,10 +1,11 @@
 import type { ComponentChildren, InputHTMLAttributes } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ApiErrorCode } from '@yegna/shared/client';
-import { type MessageKey, locale, t } from '../i18n/index.ts';
+import { type MessageKey, locale, localePicked, t } from '../i18n/index.ts';
 import { ApiError } from '../lib/api.ts';
 import { session } from '../lib/session.ts';
 import { QuickPrefs } from './QuickPrefs.tsx';
+import { Icon } from './icons.tsx';
 import { SyncPill } from './SyncPill.tsx';
 
 export function Screen(props: { title: string; children: ComponentChildren; back?: () => void }) {
@@ -13,7 +14,7 @@ export function Screen(props: { title: string; children: ComponentChildren; back
       <header class="bar">
         {props.back ? (
           <button type="button" class="icon" onClick={props.back} aria-label={t('common.back')}>
-            ‹
+            <Icon name="back" size={24} />
           </button>
         ) : null}
         <h1>{props.title}</h1>
@@ -71,16 +72,28 @@ export function PinField(props: {
 
 const ERROR_KEYS: Partial<Record<ApiErrorCode | 'offline' | 'server_error', MessageKey>> = {
   invalid_credentials: 'error.invalidCredentials',
-  invite_invalid: 'join.invalid',
+  code_invalid: 'door.codeDead',
+  join_ended: 'ask.ended',
+  update_required: 'update.title',
   already_set_up: 'error.alreadySetUp',
   setup_disabled: 'error.setupDisabled',
   offline: 'error.offline',
-  revoked: 'error.revoked',
+  revoked: 'door.outTitle',
   name_taken: 'error.nameTaken',
 };
 
 /** An error whose message is already translated (a screen explained it better). */
 export class ShownError extends Error {}
+
+/** Nothing to do: a person at ease and one line, rather than a stray grey sentence. */
+export function EmptyState(props: { children: ComponentChildren }) {
+  return (
+    <div class="empty-state">
+      <img src="/art/calm.svg" alt="" width="200" height="125" />
+      <p>{props.children}</p>
+    </div>
+  );
+}
 
 /** A translated message for any error thrown by the API client. */
 export function errorText(err: unknown): string {
@@ -120,6 +133,7 @@ export function LanguageSwitch(props: { onChange?: (l: 'am' | 'en') => void }) {
       class="link"
       onClick={() => {
         locale.value = next;
+        localePicked.value = next;
         props.onChange?.(next);
       }}
     >

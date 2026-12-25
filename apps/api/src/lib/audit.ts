@@ -27,8 +27,8 @@ export function auditInsert(
 
 /**
  * Records that rate-limit keys were just locked (no user or device: the caller is unknown).
- * Keys are hashes (`enrol:<sha256>`, `ip:<sha256>`), never names or addresses.
- * The team bot will alert the Doctor from these rows (M3).
+ * Keys are hashes (`pin:<user id>` or `door:join:ip:<sha256>`), never names or addresses.
+ * The team bot and the app tell the Doctor from these rows.
  */
 export async function auditLockout(db: Db, keys: string[], at: number): Promise<void> {
   await db.insert(auditLog).values(
@@ -43,4 +43,24 @@ export async function auditLockout(db: Db, keys: string[], at: number): Promise<
       at,
     })),
   );
+}
+
+/** Something happened at the door (ADR 0014) before anyone was signed in: ids only. */
+export async function auditDoor(
+  db: Db,
+  action: 'join_ask' | 'codes_cancelled',
+  entityId: string,
+  diff: Record<string, unknown> | null,
+  at: number,
+): Promise<void> {
+  await db.insert(auditLog).values({
+    id: uuidv7(at),
+    entity: 'joins',
+    entityId,
+    userId: null,
+    deviceId: null,
+    action,
+    diff: diff ? JSON.stringify(diff) : null,
+    at,
+  });
 }

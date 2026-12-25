@@ -5,12 +5,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../i18n/index.ts';
 import { db } from '../lib/db.ts';
+import { fingerprintAvailable } from '../lib/fingerprint.ts';
 import { formatTime } from '../lib/format.ts';
 import { useLive } from '../lib/live.ts';
 import { session } from '../lib/session.ts';
 import { sync } from '../lib/sync.ts';
-import { PinField, useAction } from './ui.tsx';
-import { isTrivialPin } from '@yegna/shared/client';
+import { Icon } from './icons.tsx';
+import { PinField, ShownError, useAction } from './ui.tsx';
+import { CREW_PIN_LENGTH, DOCTOR_PIN_LENGTH, isTrivialPin } from '@yegna/shared/client';
 
 /** Local hours offered for evening messages: 15:00–21:00 (9:00–3:00 ET). */
 const MESSAGE_HOURS = [15, 16, 17, 18, 19, 20, 21];
@@ -110,7 +112,40 @@ export function ReaderStatus() {
   );
 }
 
-/** One's own PIN (the Doctor's is 6 digits, ADR 0005); the Doctor can also reset Staff PINs. */
+/** Opening with a finger, on phones that can (ADR 0014). */
+export function FingerSetting() {
+  const [can, setCan] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const on = session.fingerprint.value !== null;
+  useEffect(() => {
+    void fingerprintAvailable().then(setCan);
+  }, []);
+  if (!can && !on) return null;
+  async function change() {
+    setBusy(true);
+    setFailed(false);
+    if (on) await session.turnOffFingerprint();
+    else setFailed(!(await session.turnOnFingerprint()));
+    setBusy(false);
+  }
+  return (
+    <section class="card panel stack" aria-label={t('finger.setting')}>
+      <h2 class="step-title">{t('finger.setting')}</h2>
+      <p class="muted">{t(on ? 'finger.on' : 'finger.off')}</p>
+      <button type="button" class="secondary" disabled={busy} onClick={() => void change()}>
+        {t(on ? 'finger.turnOff' : 'finger.use')}
+      </button>
+      {failed ? (
+        <p class="banner warn" role="alert">
+          {t('finger.failed')}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** One's own PIN: 6 numbers for the Doctor, 4 for the crew (ADR 0014). */
 export function ChangeMyPin() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('');
@@ -120,25 +155,44 @@ export function ChangeMyPin() {
   const { busy, error, setError, run } = useAction();
   if (!open) {
     return (
-      <button type="button" class="row" onClick={() => setOpen(true)}>
-        <span>{t('settings.changePin')}</span>
-        <span aria-hidden="true">›</span>
-      </button>
+      <>
+        <button
+          type="button"
+          class="row"
+          onClick={() => {
+            setMessage(null);
+            setOpen(true);
+          }}
+        >
+          <span class="row-label">
+            <Icon name="lock" />
+            {t('settings.changePin')}
+          </span>
+          <span aria-hidden="true">
+            <Icon name="forward" size={18} />
+          </span>
+        </button>
+        {message ? (
+          <p class="banner" role="status">
+            {message}
+          </p>
+        ) : null}
+      </>
     );
   }
   function save(e: Event) {
     e.preventDefault();
     setMessage(null);
     const doctor = session.current.value?.user.role === 'doctor';
-    if (doctor ? !/^\d{6}$/.test(next) : !/^\d{4,6}$/.test(next)) {
-      return setError(t(doctor ? 'error.doctorPinFormat' : 'error.pinFormat'));
+    if (next.length !== (doctor ? DOCTOR_PIN_LENGTH : CREW_PIN_LENGTH)) {
+      return setError(t(doctor ? 'error.doctorPinFormat' : 'error.fourDigits'));
     }
     if (next !== repeat) return setError(t('error.pinMismatch'));
     if (isTrivialPin(next)) return setError(t('error.pinTrivial'));
     void run(async () => {
       const result = await session.changePin(current, next);
       if (!result.ok) {
-        throw new Error(
+        throw new ShownError(
           result.reason === 'locked'
             ? t('settings.changePin.locked', { minutes: Math.ceil(result.retryAfterMs / 60_000) })
             : t('settings.changePin.wrong'),
@@ -166,7 +220,6 @@ export function ChangeMyPin() {
         </button>
       </div>
       {error ? <p class="banner error">{error}</p> : null}
-      {message ? <p class="banner">{message}</p> : null}
     </form>
   );
 }

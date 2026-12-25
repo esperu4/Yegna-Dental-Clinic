@@ -43,7 +43,7 @@ test('two phones book the same time offline: one wins, the other is told and mov
   const doctor = await (await browser.newContext()).newPage();
   await doctorPhone(doctor, 'Clash test Doctor phone');
   // A retry runs against the same server: it needs a Staff account of its own.
-  const staff = await staffPhone(browser, doctor, `Tigist ${testInfo.retry + 1}`, '615204');
+  const staff = await staffPhone(browser, doctor, `Tigist ${testInfo.retry + 1}`, '6152');
   for (const page of [doctor, staff]) {
     await openDay(page, 4);
     await expect(page.locator('.sync-pill')).toHaveText('Synced', { timeout: 15_000 });

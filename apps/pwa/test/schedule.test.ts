@@ -5,6 +5,8 @@ import { phoneDigits, searchByName, searchByPhone } from '../src/lib/patientSear
 import {
   cardActions,
   checkDraft,
+  deskList,
+  freeGaps,
   freeSlots,
   needsAttention,
   nextFreeSlot,
@@ -164,6 +166,51 @@ describe('nextFreeSlot', () => {
     expect(nextFreeSlot(p, 60)).toBe(11 * 60);
     expect(nextFreeSlot(p, 30, 11 * 60 + 15)).toBe(11 * 60 + 15);
     expect(nextFreeSlot(plan({ date: SUNDAY }), 60)).toBeNull();
+  });
+});
+
+describe('nextFreeSlot and lunch', () => {
+  it('opens after lunch while another time is free, and on lunch only when nothing else is', () => {
+    expect(nextFreeSlot(plan(), 60, 11 * 60 + 15)).toBe(13 * 60);
+    const full = plan({ blocks: [block(at(MONDAY, 13), at(MONDAY, 18))] });
+    expect(nextFreeSlot(full, 60, 12 * 60)).toBe(12 * 60);
+  });
+});
+
+describe('freeGaps', () => {
+  it('shows what is left between bookings, blocks and lunch, from now on', () => {
+    const p = plan({
+      bookings: [
+        booking('b1', at(MONDAY, 9)),
+        booking('b2', at(MONDAY, 14), { durationMin: 45 }),
+        booking('gone', at(MONDAY, 16), { status: 'no_show' }),
+      ],
+      blocks: [block(at(MONDAY, 15), at(MONDAY, 16))],
+    });
+    expect(freeGaps(p)).toEqual([
+      { from: 10 * 60, to: 12 * 60 },
+      { from: 13 * 60, to: 14 * 60 },
+      { from: 16 * 60, to: 18 * 60 },
+    ]);
+    // 10:07 → the next time that can be booked.
+    expect(freeGaps(p, 10 * 60 + 7)[0]).toEqual({ from: 10 * 60 + 15, to: 12 * 60 });
+    expect(freeGaps(plan({ date: SUNDAY }))).toEqual([]);
+  });
+});
+
+describe('deskList', () => {
+  it('lists who is here, who is late, then only the next one expected', () => {
+    const p = plan({
+      bookings: [
+        booking('done', at(MONDAY, 9), { status: 'done' }),
+        booking('late', at(MONDAY, 10)),
+        booking('here', at(MONDAY, 11), { status: 'arrived' }),
+        booking('next', at(MONDAY, 14)),
+        booking('later', at(MONDAY, 15)),
+        booking('waiting', at(MONDAY, 13), { status: 'pending_approval' }),
+      ],
+    });
+    expect(deskList(p, 11 * 60).map((b) => b.id)).toEqual(['here', 'late', 'next']);
   });
 });
 

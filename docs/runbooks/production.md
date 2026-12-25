@@ -38,10 +38,10 @@ Before the website is shown to anyone, replace the placeholders, then set `CLINI
 
 ## 5. Set up the clinic (the Doctor, on her phone)
 
-1. Open <https://yegna-pwa.yegna-api.workers.dev>, then **Set up the clinic (Doctor)** with the setup code. Choose the Doctor's PIN.
-2. Go through the setup steps: hours, procedures, link Telegram (this also connects the team bot), notifications.
+1. Send the Doctor the setup link privately: `https://yegna-pwa.yegna-api.workers.dev/#/setup/<SETUP_CODE>`. It works once. Four small screens: name, a PIN of 6 numbers, fingerprint, and the **paper code** (written on paper, kept at home).
+2. Go through the setup steps: hours, procedures, link Telegram (this also connects the team bot; security messages come there), notifications.
 3. Settings → Patient bot → **Connect the patient bot**.
-4. Add the Staff accounts; each Staff phone signs in.
+4. **Your crew → Add a person** for each person: they open the app and type the 6 numbers, the Doctor taps **Yes**, they choose a PIN of 4 numbers.
 5. **Add to Home screen** on each phone.
 
 ## 6. Check (the same day)
@@ -50,6 +50,16 @@ Before the website is shown to anyone, replace the placeholders, then set `CLINI
 - The next morning, check the Drive has `yegna-backup-production-<date>.ydb`.
 - In the first week, do a restore rehearsal of a production backup **into staging** (`restore.md`).
 
+## If the app was already in use before ADR 0014
+
+Phones already signed in stay signed in, with the PIN they have. The Doctor is asked once to write a paper code. Links and codes given out before stop working. Someone who was signed out needs a new code.
+
 ## Later: the real domain
+
+The app's address changes, so tell everyone the day before:
+
+- What a phone keeps (sign-in, unsent bookings, the fingerprint) belongs to the old address. Let every phone sync first. On the new address the Doctor comes in with the **paper code** (check that it is at hand) and gives each person a new code.
+- The fingerprint is tied to the address: it is offered again while coming in.
+- Keep the old address running until every phone has moved.
 
 Follow ADR 0013 "Consequences": Custom Domains on the three Workers, update `PWA_ORIGIN`, the PWA's production API URL, and the website's `--site`, then build the website with `PUBLIC_INDEXABLE=1`.

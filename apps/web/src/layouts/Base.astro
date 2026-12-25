@@ -2,11 +2,10 @@
 /**
  * Every page (PRD §15): title and description, canonical + hreflang, the Dentist JSON-LD, header
  * and footer, and the calls to action (sticky tap-to-call on phones, the Telegram bot link).
- * No JavaScript: the only scripts are structured data.
+ * Redesign 2026-12-25 (design C, "For me" and "For my child"): Fredoka and Nunito, brand greens.
  */
-import '@yegna/shared/tokens.css';
 import '../styles/site.css';
-import { CLINIC, directionsUrl, displayPhone, telegramUrl } from '@yegna/shared';
+import { CLINIC, displayPhone, telegramUrl } from '@yegna/shared';
 import ToothMark from '../components/ToothMark.astro';
 import { type Locale, type Page, NAV, PAGES, TEXT, pathOf } from '../lib/site';
 
@@ -25,6 +24,13 @@ const url = (l: Locale) => new URL(pathOf(l, here), site).href;
 const other: Locale = locale === 'am' ? 'en' : 'am';
 const phone = CLINIC.phones[0];
 const telegram = telegramUrl();
+/** The home pages show their own treatments and map; the header jumps to those. */
+const isHome = page === 'home' || page === 'child';
+const links = [
+  { href: isHome ? '#chair' : pathOf(locale, 'services'), text: NAV.services[locale], page: 'services' },
+  { href: pathOf(locale, 'faq'), text: NAV.faq[locale], page: 'faq' },
+  { href: isHome ? '#find' : pathOf(locale, 'contact'), text: NAV.contact[locale], page: 'contact' },
+];
 
 const dentist = {
   '@context': 'https://schema.org',
@@ -78,18 +84,17 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url(locale)} />
     <meta property="og:locale" content={locale === 'am' ? 'am_ET' : 'en_US'} />
-    <meta name="theme-color" content="#1f7a4d" />
+    <meta name="theme-color" content={page === 'child' || page === 'home' ? '#d3ebde' : '#0e5c3b'} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {
-      (locale === 'am'
-        ? ['/fonts/ethiopic.woff2']
-        : ['/fonts/latin.woff2', '/fonts/display.woff2']
-      ).map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)
+      (locale === 'am' ? ['ethiopic'] : ['fredoka', 'nunito']).map((font) => (
+        <link rel="preload" href={`/fonts/${font}.woff2`} as="font" type="font/woff2" crossorigin />
+      ))
     }
     <script type="application/ld+json" is:inline set:html={JSON.stringify(dentist)} />
     {jsonLd ? <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} /> : null}
   </head>
-  <body>
+  <body class={page === 'child' ? 'sky mint' : page === 'home' ? 'sky' : 'green'}>
     <a class="skip" href="#main">{TEXT.skip[locale]}</a>
     <header class="top">
       <a class="brand" href={pathOf(locale, 'home')}>
@@ -97,17 +102,13 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
         <span>{CLINIC.name[locale]}</span>
       </a>
       <nav aria-label={TEXT.mainNav[locale]}>
-        <ul>
-          {
-            PAGES.filter((p) => p !== 'home').map((p) => (
-              <li>
-                <a href={pathOf(locale, p)} aria-current={p === page ? 'page' : undefined}>
-                  {NAV[p][locale]}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+        {
+          links.map((l) => (
+            <a href={l.href} aria-current={l.page === page ? 'page' : undefined}>
+              {l.text}
+            </a>
+          ))
+        }
       </nav>
       <a class="lang" href={pathOf(other, here)} hreflang={other} lang={other}>{TEXT.otherLanguage[locale]}</a>
     </header>
@@ -117,30 +118,33 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === '1';
     </main>
 
     <footer class="foot">
-      <div>
-        <strong>{CLINIC.name[locale]}</strong>
-        <p>{CLINIC.address[locale]}</p>
-        <p>
-          {CLINIC.phones.map((p, i) => (
-            <>
-              {i ? ' · ' : null}
-              <a href={`tel:${p}`}>{displayPhone(p)}</a>
-            </>
-          ))}
-        </p>
-      </div>
-      <div>
-        <p><a href={directionsUrl()} rel="noopener">{TEXT.directions[locale]}</a></p>
-        {telegram ? <p><a href={telegram} rel="noopener">{TEXT.telegram[locale]}</a></p> : null}
-      </div>
+      <p class="foot-name"><ToothMark size={34} /> {CLINIC.name[locale]}</p>
+      <nav aria-label={TEXT.footNav[locale]}>
+        {
+          PAGES.map((p) => (
+            <a href={pathOf(locale, p)} aria-current={p === page ? 'page' : undefined}>
+              {NAV[p][locale]}
+            </a>
+          ))
+        }
+      </nav>
+      <address>
+        {CLINIC.address[locale]}<br />
+        {CLINIC.phones.map((p) => <a href={`tel:${p}`}>{displayPhone(p)}</a>)}
+        {
+          telegram ? (
+            <a href={telegram} rel="noopener">
+              {TEXT.telegram[locale]}
+            </a>
+          ) : null
+        }
+      </address>
+      <p class="foot-note">{CLINIC.legalName}. {TEXT.general[locale]}</p>
     </footer>
 
     <a class="call-bar" href={`tel:${phone}`}>
       <span>{TEXT.callLong[locale]}</span>
       <span class="num">{displayPhone(phone)}</span>
     </a>
-    <script>
-      import '../scripts/live.ts';
-    </script>
   </body>
 </html>

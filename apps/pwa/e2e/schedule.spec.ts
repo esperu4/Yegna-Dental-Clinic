@@ -20,7 +20,7 @@ async function openSheetFor(page: Page, phoneStart: string, name: string) {
 test('schedule: approval, card actions, lunch warning, week view, header switches', async ({ browser }) => {
   const doctor = await (await browser.newContext()).newPage();
   await doctorPhone(doctor, 'Schedule test phone');
-  const staff = await staffPhone(browser, doctor, 'Meron', '482691');
+  const staff = await staffPhone(browser, doctor, 'Meron', '4826');
   await expect(staff.getByRole('heading', { name: 'Today' })).toBeVisible();
 
   // Staff book a new patient: it waits for the Doctor's approval (PRD §10).
@@ -44,8 +44,8 @@ test('schedule: approval, card actions, lunch warning, week view, header switche
   await card(doctor, 'Tigist Alemu').click();
   await doctor.getByRole('button', { name: 'Approve' }).click();
   await expect(doctor.locator('.sheet').getByText('Approved')).toBeVisible();
-  await doctor.getByRole('button', { name: 'Arrived' }).click();
-  await doctor.getByRole('button', { name: 'Done' }).click();
+  await doctor.locator('.sheet').getByRole('button', { name: 'Arrived' }).click();
+  await doctor.locator('.sheet').getByRole('button', { name: 'Done' }).click();
   await doctor.getByRole('button', { name: 'Close' }).click();
   await expect(card(doctor, 'Tigist Alemu').getByText('Done')).toBeVisible();
 
@@ -71,7 +71,8 @@ test('schedule: approval, card actions, lunch warning, week view, header switche
   await card(doctor, /Approved/)
     .filter({ hasText: 'Tigist Alemu' })
     .click();
-  doctor.once('dialog', (d) => d.accept('Patient asked to cancel'));
+  await doctor.getByRole('button', { name: 'Cancel booking' }).click();
+  await doctor.getByRole('button', { name: 'Patient asked' }).click();
   await doctor.getByRole('button', { name: 'Cancel booking' }).click();
   await expect(card(doctor, 'Tigist Alemu')).toHaveCount(1);
 

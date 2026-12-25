@@ -40,6 +40,8 @@ Production also needs `--yes-replace-production`. It ends with a ✓ per table w
 What the restore keeps from the database it replaces:
 
 - **Phones revoked since the backup stay revoked**, and **patients deleted since stay erased** (ADR 0007).
+- **People removed since stay out**, with their Telegram unlinked, and **the Doctor's newest paper code stays**. A paper code already used never works again, even if the backup holds it.
+- **Telegram links are kept as they were in the target**, for the crew and for patients: a chat unlinked since the backup stays unlinked. In a new, empty database the backup's links and paper code are used. If the paper code was used since that backup, make a new one with `paper-code`.
 - **Every phone is signed out**: each one wipes itself and must sign in again. This keeps a phone from holding rows newer than the restored ones. For staging rehearsals, `--keep-devices` skips it.
 - If the old database cannot be read at all (account lost), redo by hand any phone revocations and patient deletions made after the backup.
 
@@ -47,10 +49,10 @@ If a restore is interrupted (Ctrl+C, a crash), the next run deletes the leftover
 
 ## 4. Spot-check
 
-1. Sign in again on each phone (the Doctor first, with the PIN; then add Staff phones as usual). With `--keep-devices`, phones enrolled before the backup stay signed in.
+1. The Doctor comes back in with the **paper code** (the newest one still works after a restore) and writes down the new one, then gives each person a code in **Your crew**. No paper code? The restore says so at the end: run `pnpm --filter @yegna/api paper-code --to <env>` (`unlock-enrolment.md`). With `--keep-devices`, phones that were in before the backup stay in.
 2. Compare three patients and three bookings (name, phone, time, status) with the backup's day.
 3. Check Settings → hours and procedures.
-4. Settings → Devices: no lost or old phone is listed as active.
+4. Settings → Phones: no lost or old phone is listed as active.
 5. Restore the patient bot token if you paused it (patient-bot runbook §2).
 
 ## Rehearsal log

@@ -6,6 +6,9 @@ import { type MessageKey, am, en } from './messages.ts';
 export const locale = signal<Locale>('am');
 export const calendarPref = signal<CalendarPref>('ethiopian');
 
+/** The language someone chose on the screens before signing in; null while they left it alone. */
+export const localePicked = signal<Locale | null>(null);
+
 const dictionaries: Record<Locale, Record<MessageKey, string>> = { am, en };
 
 export function t(key: MessageKey, params: Record<string, string | number> = {}): string {

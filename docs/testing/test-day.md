@@ -15,10 +15,16 @@ Work top to bottom; tick each box, and note anything odd in the **Findings** tab
 
 ## 1. Accounts and phones (M1)
 
-- [ ] 1.1 The Doctor phone opens the app, signs in with the Doctor PIN, and Today shows.
-- [ ] 1.2 Settings → Staff accounts: add a Staff user. On the second phone, "Sign in on this phone" with that name and PIN.
-- [ ] 1.3 Leave a phone for 24 h (or test the lock with a wrong PIN 5 times): it locks, and the PIN unlocks it even in airplane mode.
-- [ ] 1.4 Settings → Phones: revoke the Staff phone. Within a minute it is signed out and its data is wiped.
+Every Doctor's phone comes in with the paper code now: have it at hand.
+
+- [ ] 1.1 The Doctor phone opens the app and Today shows. If it asks "Write this on paper": type the PIN and write the code down.
+- [ ] 1.2 **Add a person.** Your crew → Add a person → a name → Get a code. On the second phone type the 6 numbers. The Doctor's phone asks "Is this …?" within about 3 seconds. Yes → the second phone chooses 4 numbers and is in. Try once more with the QR code and the phone's camera.
+- [ ] 1.3 **No.** Get another code, use it, and tap "No, stop": the other phone says the code has ended, and shows no name.
+- [ ] 1.4 **Fingerprint on real phones** (an automatic test can't stand in for this): turn it on, close the app for 24 h, open it with one touch, also in airplane mode. A finger the phone does not know must not open it. Try a phone with face unlock, and one with no reader: it is never asked.
+- [ ] 1.5 A wrong PIN 5 times pauses the lock screen for 5 minutes; then the PIN opens it, also in airplane mode.
+- [ ] 1.6 **Remove.** Your crew → the name → Remove from the clinic. Within a minute that phone says "You are signed out". Do it once with the phone in airplane mode: it happens when it is back online.
+- [ ] 1.7 **A stranger.** On a third phone (mobile data, not the Wi-Fi) type 5 wrong codes: it closes, the Doctor is told in the app and on Telegram, and the other phones keep working.
+- [ ] 1.8 **Lost phone.** On another phone: "I am the Doctor, I have a paper code". New PIN, new paper code; the old phone is signed out; Telegram says the paper code was used. The old paper code no longer works.
 
 ## 2. Booking (M1)
 
@@ -68,7 +74,8 @@ Work top to bottom; tick each box, and note anything odd in the **Findings** tab
 - [ ] 8.1 Message times (Doctor): change the reminder time, and the next reminder follows it.
 - [ ] 8.2 Notifications: allowed. Sheet photo reading lists the readers set up.
 - [ ] 8.3 Procedures, Clinic hours, Holidays, Setup steps all open and save.
-- [ ] 8.4 Change my PIN: a wrong current PIN is refused. After the change the new PIN unlocks this phone, and your other phones are signed out (sign in there with the new PIN).
+- [ ] 8.4 Change my PIN (the Doctor 6 numbers, crew 4): a wrong current PIN is refused. After the change the new PIN unlocks this phone.
+- [ ] 8.4b Make a new paper code (Doctor): asks for the PIN, shows the code once, and the old one stops working.
 - [ ] 8.5 Free-tier usage alert: once `CF_ANALYTICS_TOKEN` is set (`docs/runbooks/usage-alert.md`), nothing arrives at normal use.
 
 ## 9. Backups (M6)
@@ -79,9 +86,9 @@ Work top to bottom; tick each box, and note anything odd in the **Findings** tab
 
 ## 10. Website (M7)
 
-- [ ] 10.1 All five pages in Amharic and English on a phone and a computer. The language switch keeps you on the same page.
+- [ ] 10.1 All five pages in Amharic and English on a phone and a computer: the moving picture and its four stops, the treatment choices, the age slider, the map. The language switch keeps you on the same page.
 - [ ] 10.2 The sticky Call bar dials. "Open in Google Maps" opens the map. The Telegram link opens the patient bot.
-- [ ] 10.3 The clinic details are placeholders: list the real address, phone, services text and doctor's bio to replace them (`packages/shared/src/clinic.ts`, `apps/web/src/content/`).
+- [ ] 10.3 The dentist reads the treatment texts and looks at the 12 looping pictures. A native speaker reads the Amharic.
 
 ## Findings
 

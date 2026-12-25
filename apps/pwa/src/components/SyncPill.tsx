@@ -49,7 +49,7 @@ export function SyncPill() {
         onClick={() => setOpen(!open)}
       >
         <span class="dot" aria-hidden="true" />
-        {label}
+        <span class="pill-text">{label}</span>
       </button>
       {open ? (
         <div class="pill-details" role="status">

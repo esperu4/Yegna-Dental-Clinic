@@ -95,6 +95,9 @@ export function requestBackgroundSync(): void {
 
 type AnyRow = Record<string, unknown>;
 
+/** The session that asked is no longer the one on this phone. */
+class SignedOutError extends Error {}
+
 export function createSync(
   deps: {
     db?: YegnaDb;
@@ -252,10 +255,12 @@ export function createSync(
         const entries = holdOps ? [] : await store.outbox.orderBy('seq').limit(MAX_OPS_PER_SYNC).toArray();
         const cursor = (await store.getMeta<number>(CURSOR_KEY)) ?? 0;
         const initial = !(await store.getMeta<boolean>(FILLED_KEY));
+        // Signed out, or someone else came in, since this run began: these changes are not theirs.
+        if (auth.current.value?.token !== signedIn.token) throw new SignedOutError();
         const res = await auth.authed<SyncResponse>('/sync', {
           body: { deviceId: signedIn.deviceId, cursor, initial, ops: entries.map((e) => e.op) },
         });
-        const { newFromOthers, pullAgain } = await applyResponse(entries, res, signedIn.user, initial);
+        const { newFromOthers, pullAgain } = await applyResponse(entries, res, signedIn, initial);
         summary.add({
           results: res.results,
           sent: new Map(entries.map((e) => [e.op.opId, { entity: e.op.entity, entityId: e.op.entityId }])),
@@ -284,7 +289,8 @@ export function createSync(
             ? 'update_needed'
             : 'server_error';
       // A 401 has already wiped the device (session.authed); nothing is left to sync.
-      if (err instanceof ApiError && err.status === 401) state.value = 'idle';
+      if (err instanceof SignedOutError || (err instanceof ApiError && err.status === 401))
+        state.value = 'idle';
       else state.value = code === 'offline' ? 'offline' : 'error';
       // Any answer from the server proves the phone was online.
       if (code === 'offline') offlineSince.value ??= now();
@@ -302,13 +308,16 @@ export function createSync(
   async function applyResponse(
     sent: OutboxEntry[],
     res: SyncResponse,
-    user: { id: string; role: Role },
+    { user, token }: { user: { id: string; role: Role }; token: string },
     initial: boolean,
   ): Promise<{ newFromOthers: Record<string, number>; pullAgain: boolean }> {
     const role = user.role;
     const newFromOthers: Record<string, number> = {};
     let pullFrom: number | null = null;
     await store.transaction('rw', responseTables(), async () => {
+      // An answer that comes after a sign-out must not put the clinic's data back on this phone.
+      const stored = await store.getMeta<{ token: string }>('session');
+      if (stored?.token !== token) throw new SignedOutError();
       const sentById = new Map(sent.map((e) => [e.op.opId, e]));
       // Answered ops (applied, clash or refused) leave the outbox; unanswered ones stay for next time.
       const answered = res.results.flatMap((r) => sentById.get(r.opId) ?? []);

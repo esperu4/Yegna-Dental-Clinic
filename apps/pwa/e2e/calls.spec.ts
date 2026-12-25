@@ -23,7 +23,7 @@ test('the call list and approvals (PRD §8 items 7–8)', async ({ browser }, te
   const doctor = await (await browser.newContext()).newPage();
   await setClock(doctor);
   await doctorPhone(doctor, 'Calls test Doctor phone');
-  const staff = await staffPhone(browser, doctor, `Meseret ${testInfo.retry + 1}`, '731905', setClock);
+  const staff = await staffPhone(browser, doctor, `Meseret ${testInfo.retry + 1}`, '7319', setClock);
 
   // Staff book tomorrow 09:00 for a patient without Telegram: it waits for approval, and the
   // visit is less than 24 h away, so it is on the call list for both reasons.

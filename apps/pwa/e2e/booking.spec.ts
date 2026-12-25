@@ -53,9 +53,9 @@ test('a returning patient is booked by phone in ≤ 3 taps and < 30 s', async ({
 
   // Card actions: the patient arrives and shows in the waiting strip.
   await page.locator('.booking').filter({ hasText: 'Abebe Kebede' }).first().click();
-  await page.getByRole('button', { name: 'Arrived' }).click();
+  await page.locator('.sheet').getByRole('button', { name: 'Arrived' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('.waiting').getByRole('button', { name: 'Abebe Kebede' })).toBeVisible();
+  await expect(page.locator('.desk-who', { hasText: 'Abebe Kebede' })).toBeVisible();
 
   // Hard error: nothing can be booked after closing time.
   await page.getByRole('button', { name: 'New booking' }).click();

@@ -7,7 +7,7 @@ import { type EnrolResponse, type SyncOp, uuidv7 } from '@yegna/shared';
 import { addDays, localDateOf, localToUtc, weekdayOf } from '@yegna/time';
 import { runHourly } from '../src/jobs/dispatch.ts';
 import { type Notifier, type OutgoingMessage, PermanentSendError } from '../src/notify/notifier.ts';
-import { type Call, addStaff, caller, createTestEnv, resetDb, setupDoctor } from './helpers.ts';
+import { type Call, caller, createTestEnv, joinStaff, resetDb, setupDoctor } from './helpers.ts';
 
 let env: Env;
 let dispose: () => Promise<void>;
@@ -42,9 +42,7 @@ afterAll(() => dispose());
 beforeEach(async () => {
   await resetDb(env);
   doctor = await setupDoctor(call);
-  await addStaff(call, doctor.token, 'Hana', '4731');
-  staff = (await call('POST', '/enrol', { body: { name: 'Hana', pin: '4731', deviceLabel: 'Front desk' } }))
-    .json as unknown as EnrolResponse;
+  staff = await joinStaff(call, doctor.token, 'Hana');
   // Both linked Telegram, in English and the Gregorian calendar (easier to read in tests).
   await env.DB.prepare(
     "UPDATE users SET telegram_chat_id = ?, locale = 'en', calendar = 'gregorian' WHERE id = ?",

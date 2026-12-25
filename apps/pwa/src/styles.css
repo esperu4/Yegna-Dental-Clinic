@@ -59,7 +59,7 @@ body {
 .bar h1 {
   flex: 1;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
 }
 .content {
   padding: 16px;
@@ -81,14 +81,14 @@ h2 {
   color: var(--muted);
 }
 .lead {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   margin: 0;
 }
 .muted {
   color: var(--muted);
 }
 .small {
-  font-size: 0.875rem;
+  font-size: 0.88rem;
 }
 .loading {
   padding: 24px 16px;
@@ -139,7 +139,7 @@ select:focus-visible {
 .icon {
   min-width: 48px;
   padding: 0;
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   background: none;
   border: none;
 }
@@ -181,11 +181,11 @@ select:focus-visible {
 }
 .hint {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.88rem;
 }
 .error {
   color: var(--danger);
-  font-size: 0.875rem;
+  font-size: 0.88rem;
 }
 
 .banner {
@@ -315,7 +315,7 @@ fieldset.card legend {
 }
 .step-title {
   color: var(--fg);
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   margin: 6px 0 0;
 }
 .actions.spread {
@@ -367,7 +367,7 @@ fieldset.card legend {
   display: flex;
   flex-direction: column;
   width: 60px;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   line-height: 1.2;
   color: var(--muted);
   transform: translateY(-0.6em);
@@ -379,14 +379,14 @@ fieldset.card legend {
   color: var(--fg);
 }
 .hour small {
-  font-size: 0.75rem;
+  font-size: 0.82rem;
 }
 .band {
   position: absolute;
   left: 0;
   right: 0;
   pointer-events: none;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--muted);
   padding: 2px 8px;
 }
@@ -444,7 +444,7 @@ fieldset.card legend {
 }
 .status {
   display: inline-block;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--surface);
@@ -606,7 +606,7 @@ a.button {
   min-width: 44px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 600;
 }
 
@@ -634,7 +634,7 @@ a.button {
 }
 .attention-count {
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 600;
 }
 
@@ -653,7 +653,7 @@ a.button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   white-space: nowrap;
 }
 .sync-pill .dot {
@@ -992,7 +992,7 @@ a.button {
 .day-tools .link {
   min-height: 48px;
   padding: 0;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 /* Approved is the usual state: quiet. What needs someone stands out. */
 .status.status-approved {
@@ -1039,15 +1039,6 @@ a.button.call-now {
   padding: 0 6px;
 }
 /* Welcome: the clinic's mark above the choice. */
-.welcome-mark {
-  color: var(--brand);
-  padding-top: 24px;
-}
-.welcome-mark + .lead {
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0 0 8px;
-}
 /* Settings: the Doctor's pages as one grouped list. */
 .row-group {
   display: flex;
@@ -1192,7 +1183,7 @@ a.button:active {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   color: rgb(255 255 255 / 85%);
   font-variant-numeric: tabular-nums;
 }
@@ -1257,13 +1248,13 @@ a.button:active {
   box-shadow: var(--shadow);
 }
 .day-card .day-picker {
-  font-size: 1.02rem;
+  font-size: 1rem;
 }
 .day-card .today-link {
   align-self: center;
   min-height: 40px;
   text-decoration: none;
-  font-size: 0.92rem;
+  font-size: 0.94rem;
 }
 .stats {
   display: grid;
@@ -1283,12 +1274,12 @@ a.button:active {
   background: var(--surface);
 }
 .stats dt {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 .stats dd {
   margin: 0;
-  font-size: 1.7rem;
+  font-size: 1.65rem;
   font-weight: 700;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -1355,7 +1346,7 @@ a.button:active {
   border-radius: 999px;
   background: #e5484d;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -1385,7 +1376,7 @@ a.button:active {
   border-radius: 50%;
   background: var(--brand);
   color: var(--brand-fg);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   font-weight: 700;
 }
 .booking-when {
@@ -1515,7 +1506,7 @@ a.button:active {
   stroke-linejoin: round;
 }
 .tab-label {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -1536,7 +1527,7 @@ a.button:active {
   border-radius: 999px;
   background: #e5484d;
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   font-weight: 700;
   line-height: 18px;
   text-align: center;
@@ -1602,7 +1593,8 @@ a.button:active {
   border: 2px solid var(--brand);
 }
 .week li.is-past > button {
-  opacity: 0.6;
+  color: var(--muted);
+  background: transparent;
   box-shadow: none;
 }
 .meter {
@@ -1664,29 +1656,7 @@ a.button:active {
   padding: 6px 8px;
 }
 
-/* Onboarding (2026-12-10): tap your name, invite links with a QR code, one-tap procedures. */
-.welcome-lead {
-  text-align: center;
-  font-size: 1.2rem;
-  font-weight: 600;
-}
-.name-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
-}
-.name-pick {
-  min-height: 64px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-  text-align: start;
-  font-weight: 600;
-}
+/* First setup (2026-12-10): one-tap procedures. */
 .avatar {
   flex: none;
   display: grid;
@@ -1697,55 +1667,6 @@ a.button:active {
   background: var(--brand);
   color: var(--brand-fg);
   font-weight: 700;
-}
-.who {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 1.15rem;
-}
-.invite-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border: 2px solid var(--brand);
-  border-radius: var(--radius-lg);
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-.invite-card h2 {
-  margin: 0;
-  color: var(--fg);
-  font-size: 1.15rem;
-}
-.invite-card p {
-  margin: 0;
-}
-.invite-qr {
-  align-self: center;
-  width: min(220px, 70vw);
-  padding: 8px;
-  border-radius: 12px;
-  background: #fff;
-}
-.invite-qr svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.invite-card .actions {
-  flex-wrap: wrap;
-}
-.invite-url {
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--muted);
 }
 .quick-add p {
   margin: 0 0 6px;
@@ -1781,77 +1702,6 @@ a.button:active {
   margin-top: 8px;
 }
 
-/* Signed-out screens: the green band with the mark and title, the form on a raised card. */
-.auth {
-  min-height: 100dvh;
-  background: var(--bg-tint);
-}
-.auth-hero {
-  padding: max(12px, env(safe-area-inset-top)) 16px 64px;
-  text-align: center;
-  color: #fff;
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgb(95 196 143 / 35%), transparent 55%),
-    linear-gradient(160deg, #0e5c3b, #0b4a30);
-  border-radius: 0 0 32px 32px;
-}
-.auth-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 480px;
-  margin: 0 auto;
-  min-height: 48px;
-}
-.auth-top .icon,
-.auth-top .link {
-  color: #fff;
-}
-.auth-brand {
-  font-weight: 650;
-  opacity: 0.9;
-}
-.auth-hero .welcome-mark {
-  color: #fff;
-  padding-top: 8px;
-}
-.auth-hero h1 {
-  margin: 8px auto 4px;
-  max-width: 420px;
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-.auth-hero p {
-  margin: 0 auto;
-  max-width: 380px;
-  color: rgb(255 255 255 / 85%);
-}
-.auth-card {
-  position: relative;
-  max-width: 440px;
-  margin: -40px auto 24px;
-  padding: 20px;
-  border-radius: 24px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
-}
-.auth-card .welcome-lead {
-  margin: 0;
-  text-align: center;
-  font-weight: 600;
-}
-@media (max-width: 480px) {
-  .auth-card {
-    margin-left: 12px;
-    margin-right: 12px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .auth-card {
-    animation: slide-up 0.35s var(--ease) both;
-  }
-}
-
 /* Wide screens (a tablet or a desk computer): the tab bar and + stay with the 560 px column. */
 @media (min-width: 600px) {
   .tabbar {
@@ -1868,36 +1718,9 @@ a.button:active {
   }
 }
 
-/* Short bookings (under about 40 minutes): everything on one line, so nothing is cut off. */
-.booking.short {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'av name when st';
-  align-items: center;
-  align-content: center;
-  padding-top: 2px;
-  padding-bottom: 2px;
-}
-.booking.short .avatar {
-  grid-area: av;
-  align-self: center;
-  width: 24px;
-  height: 24px;
-  font-size: 0.75rem;
-}
-.booking.short .booking-name {
-  grid-area: name;
-}
-.booking.short .booking-when {
-  grid-area: when;
-  white-space: nowrap;
-}
-.booking.short .status {
-  grid-area: st;
-}
-
 /* PIN fields: big, spaced digits, easy to check at a glance. */
 input[type='password'][inputmode='numeric'] {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   letter-spacing: 0.5em;
   text-align: center;
 }
@@ -1912,16 +1735,1880 @@ input[type='password'][inputmode='numeric'] {
   color: var(--muted);
   text-align: center;
 }
-.empty-state::before {
-  content: '✓';
+
+/* ------------------------------------------------------------------------------------------------
+ * Design pass 5 (2026-12-23): the front desk's day. The website's friendly type (Fredoka for titles
+ * and numbers, Nunito for text), a header that takes a fifth of the screen instead of a third, who
+ * is here / late / next with one-tap Arrived and Done, names that are never cut by a status, free
+ * time you can see, a booking sheet whose Save is always in reach, and a two-column layout with a
+ * side rail on a desk computer. Brand greens lead; amber waits, red needs someone.
+ * --------------------------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Nunito';
+  src: url('/fonts/nunito.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2010-2027, U+20AC, U+2212;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('/fonts/fredoka.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0000-024F, U+2010-2027, U+20AC, U+2212;
+}
+@font-face {
+  font-family: 'Noto Sans Ethiopic';
+  src: url('/fonts/ethiopic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+1200-137C;
+}
+:root {
+  --display: 'Fredoka', 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --radius: 14px;
+  --mint: #dcefe3;
+  --here: #cdeedb;
+  --field: #ffffff;
+  font-family: 'Nunito', 'Noto Sans Ethiopic', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mint: #1b3a2a;
+    --here: #1d4a33;
+    --field: #0b130e;
+  }
+}
+h1,
+h2,
+.step-title,
+.stats dd,
+.hero-clock,
+.booking-name,
+.desk strong,
+.person strong,
+.hour b,
+.facts dd,
+.now-line span,
+button.primary,
+a.button.primary,
+.tab-label {
+  font-family: var(--display);
+}
+button,
+a.button {
+  font-weight: 600;
+}
+.ico {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button:has(> .ico),
+a.button:has(> .ico) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.primary {
+  box-shadow: none;
+}
+.secondary {
+  color: var(--brand);
+}
+.danger.quiet {
+  border-color: transparent;
+}
+.icon {
+  border-radius: 14px;
+}
+.field input,
+.field select,
+.field textarea {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding-block: 10px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--line);
+  background: var(--field);
+  color: var(--fg);
+}
+.field textarea {
+  padding-inline: 12px;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--brand);
+  outline: 3px solid color-mix(in srgb, var(--signal) 45%, transparent);
+  outline-offset: 0;
+}
+.chips button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+}
+.chips button[aria-pressed='true'] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-fg);
+}
+.avatar {
+  background: var(--mint);
+  color: var(--brand);
+  font-family: var(--display);
+  font-weight: 600;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.person .grow,
+.patient-list .grow,
+.picked .grow,
+.suggestions .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.person strong {
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.code {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 0 7px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* Header: one line of who-and-when, one line of view. */
+.hero {
+  padding: max(8px, env(safe-area-inset-top)) 8px 40px 16px;
+  background:
+    radial-gradient(90% 160% at 100% 0%, rgb(95 196 143 / 34%), transparent 60%),
+    linear-gradient(160deg, #0e5c3b, #0b4a30);
+}
+.hero-row .pill-wrap {
+  margin-right: 0;
+}
+.hero-title {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0;
+}
+.hero-title h1 {
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.hero-clock {
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+.hero-seg {
+  margin-top: 8px;
+  background: rgb(0 0 0 / 22%);
+}
+.hero-seg button {
+  min-height: 40px;
+  min-width: 92px;
+}
+.hero + .content {
+  margin-top: -30px;
+  padding-inline: 12px;
+}
+.pill {
+  min-width: 42px;
+  padding: 0 8px;
+}
+.hero .pill:hover,
+.hero .sync-pill:hover,
+.hero .icon:hover {
+  background: rgb(255 255 255 / 20%);
+}
+/* In sync is the usual state: a dot is enough. Anything else says so in words. */
+.sync-pill.pill-synced {
+  width: 42px;
+  padding: 0;
+  justify-content: center;
+}
+.pill-synced .pill-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hero .pill-details {
+  left: auto;
+  right: 0;
+}
+.bar {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.bar h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.bar .icon {
+  margin-left: -12px;
+}
+
+/* The day at a glance */
+.day-grid,
+.day-side,
+.day-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.day-card {
+  gap: 6px;
+  padding: 6px 8px 12px;
+}
+.day-picker > span {
+  font-family: var(--display);
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.stats {
+  gap: 0;
+  padding: 0 6px;
+}
+.stats > div,
+.stats .stat-arrived,
+.stats .stat-done {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stats > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.stats dd,
+.stats .stat-arrived dd,
+.stats .stat-done dd {
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+.stats dt {
+  font-size: 0.88rem;
+}
+.day-progress {
+  display: flex;
+  height: 6px;
+  margin: 4px 8px 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--mint);
+}
+.day-progress i {
+  background: var(--brand);
+  transition: width 0.4s var(--ease);
+}
+.day-progress .here {
+  background: var(--signal);
+}
+
+/* At the desk: here, late, next */
+.desk {
+  padding: 10px 12px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.desk h2 {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.desk ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.desk li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.desk li.is-here {
+  background: var(--here);
+}
+.desk li.is-late {
+  background: var(--amber-bg);
+}
+.desk-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  text-align: start;
+  line-height: 1.25;
+}
+.desk-who > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.desk-who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 1.12rem;
+}
+.desk-who .small {
+  font-weight: 600;
+  color: var(--muted);
+}
+.is-here .desk-who .small {
+  color: var(--brand);
+}
+.is-late .desk-who .small {
+  color: var(--amber);
+}
+.desk .avatar {
+  background: var(--bg);
+}
+.is-here .avatar {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.round {
+  width: 48px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--brand);
+}
+.day-tools {
+  flex-wrap: wrap;
+}
+.day-tools .link {
+  min-height: 44px;
+}
+
+/* Timeline */
+.timeline {
+  margin: 8px 0 0 58px;
+  border-left: none;
+  background: none;
+}
+.hour {
+  left: -58px;
+  border-top: 1px solid var(--line);
+}
+.hour span {
+  width: 54px;
+  background: var(--bg-tint);
+}
+.hour b {
+  font-size: 0.94rem;
+}
+.past {
+  display: none;
+}
+.band {
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.band.lunch {
+  left: 4px;
+  right: 0;
+  background: color-mix(in srgb, var(--mint) 45%, transparent);
+}
+.band.block {
+  left: 4px;
+}
+.gap {
+  position: absolute;
+  left: 4px;
+  right: 0;
+  padding: 3px 0;
+  pointer-events: none;
+}
+.gap span {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  background: var(--brand-soft);
+  height: 100%;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
   color: var(--brand);
-  font-size: 1.4rem;
+  font-size: 0.94rem;
   font-weight: 700;
+}
+.now-line {
+  z-index: 3;
+  left: -58px;
+  right: auto;
+  width: 58px;
+  border-top: none;
+}
+.now-line::before {
+  left: auto;
+  right: -8px;
+  top: -5px;
+  width: 11px;
+  height: 11px;
+}
+.now-line span {
+  left: 0;
+  right: auto;
+  top: -11px;
+  max-width: 52px;
+  overflow: hidden;
+  padding: 2px 6px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* Booking cards: the name has the whole first line; time, procedure and status share the second. */
+.booking {
+  left: 4px;
+  right: 0;
+  min-height: 0;
+  margin-top: 1px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'av name name' 'av when st';
+  align-content: center;
+  align-items: center;
+  gap: 0 10px;
+  padding: 0 12px 0 10px;
+  border: 1.5px solid var(--line);
+  border-left: 5px solid var(--brand);
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: none;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.booking:hover {
+  box-shadow: var(--shadow);
+}
+.booking .avatar {
+  grid-area: av;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  background: var(--mint);
+  color: var(--brand);
+  font-size: 0.94rem;
+}
+.booking-name {
+  font-size: 1.12rem;
+}
+.booking > .booking-name {
+  grid-area: name;
+}
+.booking-when {
+  grid-area: when;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.booking .status {
+  grid-area: st;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.booking .status-approved {
+  padding: 0;
+}
+.booking.one-line {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'av name when st';
+  border-radius: 10px;
+}
+.booking.one-line .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.82rem;
+}
+.booking.one-line .booking-name {
+  font-size: 1rem;
+}
+.booking.one-line .status {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  overflow: hidden;
+  text-indent: 20px;
+  border: none;
+  background: currentColor;
+}
+.booking.status-arrived {
+  border-color: var(--signal);
+  border-left-color: var(--signal);
+  background: var(--here);
+}
+.booking.status-arrived .avatar {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.status.status-arrived {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.booking.status-pending_approval {
+  border-color: #ecd394;
+  border-left-color: #d4a106;
+  background: var(--amber-bg);
+}
+.booking.status-done,
+.booking.status-no_show {
+  border-color: transparent;
+  border-left-color: var(--line);
+  opacity: 0.75;
+}
+.booking.is-now {
+  box-shadow: 0 0 0 3px color-mix(in srgb, #e5484d 32%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .booking.status-pending_approval {
+    border-color: #6b5620;
+  }
+}
+
+/* An empty day, an empty list: a person at ease, not a blank. */
+.empty-day,
+.empty-state {
+  margin: 0;
+  padding: 0 20px 18px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  text-align: center;
+}
+.empty-day img,
+.empty-state img {
+  display: block;
+  width: 200px;
+  height: auto;
+  margin: 14px auto 0;
+}
+.empty-day p,
+.empty-state p {
+  margin: 12px 0 0;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Sheets */
+.sheet {
+  border-radius: 28px 28px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+}
+.step-title {
+  font-weight: 600;
+  font-size: 1.45rem;
+  margin: 0;
+}
+.booking-sheet {
+  padding-bottom: 0;
+}
+/* Save stays in reach however long the form gets. */
+.sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0 -16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.sheet-foot .primary {
+  flex: 1;
+  min-height: 54px;
+  font-size: 1.12rem;
+}
+.sheet-foot button:not(.primary) {
+  min-height: 54px;
+}
+.picked {
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--mint);
+}
+.picked .avatar {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 16px;
+  background: var(--mint);
+}
+.suggestions .avatar {
+  background: var(--bg);
+}
+.procedures .dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+}
+.times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.times button {
+  padding: 0 4px;
+  font-size: 0.94rem;
+}
+.booking-sheet .day-picker {
+  margin: 2px 0;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stepper {
+  gap: 2px;
+  min-height: 50px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+}
+.stepper button {
+  min-width: 44px;
+  min-height: 46px;
+  border: none;
+  background: none;
+  color: var(--brand);
+}
+.stepper span {
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.details-head .avatar {
+  width: 54px;
+  height: 54px;
+  font-size: 1.45rem;
+}
+.details-head > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr 1.2fr;
+  margin: 0;
+  padding: 12px 4px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.facts > div {
+  padding: 0 10px;
+}
+.facts > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.facts dt {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.details-procedure {
+  margin: 0;
+  font-weight: 600;
+}
+.details-procedure .code {
+  margin: 0 8px 0 0;
+  font-size: 0.88rem;
+}
+.big {
+  min-height: 58px;
+  font-size: 1.12rem;
+  border-radius: 18px;
+}
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.action-grid > * {
+  min-height: 56px;
+  padding: 6px 10px;
+  line-height: 1.2;
+  text-align: start;
+}
+.action-grid .ico {
+  color: var(--brand);
+}
+.action-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.reason-form {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.banner:not(.warn):not(.error) {
+  background: var(--mint);
+}
+
+/* Lists: calls, approvals, patients */
+.list li {
+  border-radius: 18px;
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+.call-reason {
+  display: flex;
+  gap: 8px;
+  color: var(--amber);
+  font-weight: 600;
+  line-height: 1.35;
+}
+a.button.call-now {
+  min-height: 54px;
+  font-size: 1.12rem;
+}
+.approval {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+.patient-list .row {
+  border: none;
+  border-radius: 18px;
+  background: var(--bg);
+}
+.patient-list strong {
+  font-family: var(--display);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.tag {
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--mint);
+  color: var(--brand);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Settings */
+.content h2:not(.step-title) {
+  font-weight: 600;
+  font-size: 1.12rem;
+}
+.row-group,
+.panel {
+  border: none;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.panel {
+  padding: 14px 16px 16px;
+}
+.panel h2:first-child {
+  margin-top: 0;
+}
+.panel .step-title {
+  font-size: 1.12rem;
+}
+.panel p {
+  margin: 0;
+}
+.first-title .step-title {
+  display: none;
+}
+.row {
+  min-height: 56px;
+  background: var(--bg);
+}
+.row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.row-label .ico {
+  color: var(--brand);
+}
+.segmented {
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.segmented button {
+  border: none;
+  background: none;
+  border-radius: 12px;
+}
+.segmented button[aria-pressed='true'] {
+  box-shadow: 0 1px 3px rgb(15 34 25 / 18%);
+}
+.segmented.hero-seg {
+  background: rgb(0 0 0 / 22%);
+}
+.hours-day {
+  display: grid;
+  gap: 8px;
+  border: none;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+fieldset.card.hours-day legend {
+  float: left;
+  padding: 6px 4px 0;
+  font-family: var(--display);
+  font-size: 1.12rem;
+}
+.hours-line {
+  display: flex !important;
+  justify-content: space-between !important;
+  padding: 8px 12px;
+  border: none;
+  text-align: start;
+  background: var(--surface);
+}
+.hours-line > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+/* Tab bar */
+.rail-mark {
+  display: none;
+}
+.tab {
+  min-height: 58px;
+}
+.tab-label {
+  font-size: 0.82rem;
+}
+.tab[aria-current='page'] .tab-icon {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+.fab {
+  background: var(--brand);
+  border-radius: 22px;
+}
+
+/* A desk computer: the tabs become a rail, the day's summary sits beside the schedule. */
+@media (min-width: 900px) {
+  .with-tabs {
+    padding: 0 0 0 104px;
+  }
+  .tabbar {
+    top: 0;
+    left: 0;
+    right: auto;
+    bottom: 0;
+    width: 104px;
+    transform: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 18px 8px;
+    border: none;
+    border-right: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .rail-mark {
+    display: grid;
+    place-items: center;
+    height: 56px;
+    color: var(--brand);
+  }
+  .tab {
+    flex: none;
+    max-width: none;
+    min-height: 68px;
+  }
+  .tab:hover {
+    background: var(--surface);
+  }
+  .hero {
+    padding: 18px 32px 48px;
+    border-radius: 0;
+  }
+  .hero + .content {
+    max-width: 1180px;
+    margin: -34px auto 0;
+    padding: 0 32px 32px;
+  }
+  .bar {
+    padding-inline: 32px;
+    min-height: 68px;
+  }
+  .content {
+    max-width: 760px;
+  }
+  .day-grid {
+    display: grid;
+    grid-template-columns: 372px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .day-side {
+    position: sticky;
+    top: 16px;
+  }
+  .day-main {
+    padding: 18px 20px 20px;
+    border-radius: 24px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  .day-main .hour span {
+    background: var(--bg);
+  }
+  .fab,
+  .with-tabs .fab {
+    right: 32px;
+    bottom: 32px;
+  }
+  .sheet-backdrop {
+    align-items: center;
+  }
+  .sheet {
+    border-radius: 28px;
+  }
+}
+@media print {
+  .with-tabs {
+    padding: 0;
+  }
+}
+
+/* Details of pass 5, after looking at every screen. */
+.times button {
+  min-height: 50px;
+  border-radius: 14px;
+  line-height: 1.1;
+}
+.times b {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.times small {
+  font-size: 0.82rem;
+}
+.row > [aria-hidden]:not(.avatar) {
+  display: inline-flex;
+}
+form.card,
+section.card {
+  border: none;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.list li > button {
+  padding-inline: 12px;
+}
+.hours-day {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.hours-day > :not(legend):not(.segmented) {
+  grid-column: 1 / -1;
+}
+fieldset.card.hours-day legend {
+  width: auto;
+  padding: 0 4px;
+}
+.segmented.compact button {
+  min-width: 76px;
+  padding-inline: 10px;
+}
+/* The paper sheet keeps the font its printed layout was measured with. */
+.paper,
+.paper * {
+  font-family: system-ui, 'Noto Sans Ethiopic', sans-serif;
+}
+/* On a computer "New booking" is a labelled button in the header, clear of the schedule. */
+@media (min-width: 900px) {
+  .fab,
+  .with-tabs .fab {
+    position: absolute;
+    top: 84px;
+    right: 32px;
+    bottom: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    height: 48px;
+    padding: 0 20px 0 16px;
+    border-radius: 16px;
+    background: #fff;
+    color: #0e5c3b;
+    font-size: 1.45rem;
+    animation: none;
+  }
+  .fab::after {
+    content: attr(aria-label);
+    font: 600 1.05rem var(--display);
+  }
+}
+.content > p,
+.card > p,
+.stack > p {
+  margin-block: 0;
+}
+.list li > .grow {
+  flex: 1 1 0;
+  min-width: 90px;
+}
+.list li > .danger {
+  border-color: transparent;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Out of sync: the message gets a line of its own instead of covering the title. */
+.hero-row:has(.sync-pill:not(.pill-synced)) {
+  flex-wrap: wrap;
+}
+.hero-row:has(.sync-pill:not(.pill-synced)) .pill-wrap {
+  order: 9;
+  flex-basis: 100%;
+}
+.hero .sync-pill:not(.pill-synced) {
+  width: 100%;
+  justify-content: center;
+}
+.bar .pill-wrap {
+  min-width: 42px;
+  flex: 0 1 auto;
+}
+.bar .sync-pill:not(.pill-synced) {
+  max-width: 100%;
+}
+.bar .pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A long title takes a second line: it never pushes the buttons off the screen. */
+.bar h1 {
+  flex: 1 1 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Finished cards are quiet through colour, not transparency: the words stay readable. */
+.booking.status-done,
+.booking.status-no_show {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--surface);
+}
+.booking.status-done .avatar,
+.booking.status-no_show .avatar {
+  background: var(--line);
+  color: var(--muted);
+}
+.booking.one-line .status-approved {
+  display: none;
+}
+.now-line span {
+  background: #c9252d;
+}
+.facts {
+  grid-template-columns: 1.25fr 0.75fr 1fr;
+}
+.action-grid small {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+li > .card,
+.card .card {
+  padding: 0;
+  box-shadow: none;
+}
+@media (max-width: 349px) {
+  .day-picker > span {
+    font-size: 1rem;
+  }
+  .hero-clock {
+    font-size: 0.82rem;
+    letter-spacing: -0.02em;
+  }
+  .hero .pill,
+  .hero .sync-pill.pill-synced {
+    min-width: 38px;
+    width: 38px;
+    padding: 0;
+  }
+}
+@media (min-width: 900px) {
+  /* Title, buttons and the schedule share one left and one right edge on any screen width. */
+  .hero {
+    --edge: max(32px, calc((100vw - 104px - 1116px) / 2));
+    padding-inline: var(--edge);
+  }
+  .fab,
+  .with-tabs .fab {
+    right: max(32px, calc((100vw - 104px - 1116px) / 2));
+  }
+  .hero-row:has(.sync-pill:not(.pill-synced)) .pill-wrap {
+    order: 0;
+    flex-basis: auto;
+  }
+}
+.quick-chip {
+  border-color: var(--line);
+}
+/* A clash's second card is half as wide: the letter goes, the name, time and status each get a line. */
+.booking.second:not(.one-line) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'name' 'when' 'st';
+  justify-items: start;
+}
+.booking.second .avatar {
+  display: none;
+}
+
+/* Type (2026-12-25): one scale of nine sizes, none under 14 px; text a little heavier so it reads
+ * at arm's length; figures of equal width so times and phone numbers line up; the Amharic face
+ * comes with the app, so every phone shows the same letters. */
+body,
+button,
+input,
+select,
+textarea {
+  font-weight: 500;
+}
+:root {
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+.step-title,
+.booking-name,
+.stats dd {
+  letter-spacing: -0.005em;
+}
+.small,
+.muted,
+.desk-who .small {
+  font-weight: 600;
+}
+/* Ge'ez letters are taller and denser than Latin ones: more room between lines, no tightening. */
+:lang(am) {
+  line-height: 1.6;
+}
+:lang(am) :is(h1, h2, .step-title, .booking-name, .stats dd, button, .small) {
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+@media (max-width: 374px) {
+  .hero-clock {
+    font-size: 0.82rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Coming in (ADR 0014, docs/design/joining-screens.png): one question per screen, a green band on
+ * top, the answer in the middle, one big button at the bottom. Also the lock screen and the crew.
+ * --------------------------------------------------------------------------------------------- */
+:root {
+  --band: #0e5c3b;
+  --band-fg: #ffffff;
+  --band-mint: #8fdcb4;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.center {
+  text-align: center;
+}
+.step {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-tint);
+}
+.step-band {
+  padding: max(8px, env(safe-area-inset-top)) 16px 24px;
+  color: var(--band-fg);
+  background: var(--band);
+  text-align: center;
+}
+.step-band > * {
+  max-width: 440px;
+  margin-inline: auto;
+}
+.step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.step-top .icon,
+.step-top .link {
+  color: inherit;
+}
+.step-top .icon {
+  margin-inline-start: -12px;
+}
+.step-brand {
+  font-weight: 700;
+}
+.step-progress {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 6px;
+  margin-block: 4px 16px;
+}
+.step-progress span {
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 28%);
+}
+.step-progress span.on {
+  background: var(--band-mint);
+}
+.step-band h1 {
+  margin-block: 8px 4px;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.step-band p {
+  margin-block: 0;
+  max-width: 360px;
+  color: rgb(255 255 255 / 88%);
+  text-wrap: balance;
+}
+.step h1:focus,
+.notice h1:focus,
+.crew-sheet h2:focus {
+  outline: none;
+}
+.step-tooth .ico {
+  fill: currentColor;
+}
+.step-face {
+  display: block;
+  width: 112px;
+  height: 112px;
+}
+.step-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 24px 16px 16px;
+}
+.step-body p,
+.step-foot p {
+  margin: 0;
+}
+.step-body > .link {
+  align-self: center;
+}
+.step-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--bg-tint);
+}
+.step-foot .primary,
+.notice .primary {
+  min-height: 56px;
+  font-size: 1.12rem;
+  border-radius: 18px;
+}
+.notice {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  text-align: center;
+}
+.notice > .link,
+.notice > .avatar,
+.notice > .notice-icon {
+  align-self: center;
+}
+.notice h1 {
+  margin: 8px 0 0;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.notice p {
+  margin: 0;
+  text-wrap: balance;
+}
+.notice .primary {
+  margin-top: 12px;
+}
+.notice-icon {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--brand);
+}
+.notice-icon.bad {
+  background: var(--error-bg);
+  color: var(--danger);
+}
+.avatar.big {
+  width: 84px;
+  height: 84px;
+  min-height: 0;
+  margin-inline: auto;
+  border-radius: 50%;
+  background: #5fc48f;
+  color: #0b3d27;
+  font-size: 2rem;
+}
+.wait-dots {
+  display: inline-flex;
+  align-self: center;
+  justify-content: center;
+  gap: 6px;
+}
+.wait-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brand-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wait-dots i {
+    animation: wait-dot 1.2s ease-in-out infinite;
+  }
+  .wait-dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .wait-dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes wait-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+/* Six boxes, three and three, drawn over one real field. */
+.code-boxes {
+  position: relative;
+}
+.code-boxes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  outline: none;
+  z-index: 1;
+}
+.code-digits {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--display);
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.code-digits span {
+  display: grid;
+  place-items: center;
+  flex: 0 1 46px;
+  height: 58px;
+  border: 2px solid var(--muted);
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--fg);
+}
+.code-digits span:nth-child(3) {
+  margin-inline-end: 12px;
+}
+.code-boxes input:focus + .code-digits .here,
+.code-boxes input:focus + .code-digits span:last-child:not(:empty) {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent);
+}
+.code-boxes.wrong .code-digits span {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.wrong-code {
+  text-align: center;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.pinpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.pin-dots {
+  display: flex;
+  gap: 12px;
+  min-height: 26px;
+}
+.pin-dots span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--brand);
+  font-family: var(--display);
+  font-weight: 600;
+}
+.pin-dots span.on:empty {
+  background: currentColor;
+}
+.pin-dots span.on:not(:empty) {
+  border-color: transparent;
+  font-size: 1.45rem;
+}
+.pin-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 10px 18px;
+}
+.pin-keys button {
+  width: 72px;
+  height: 60px;
+  padding: 0;
+  border: none;
+  border-radius: 30px;
+  background: var(--mint);
+  color: var(--fg);
+  font-family: var(--display);
+  font-size: 1.65rem;
+  touch-action: manipulation;
+}
+.pin-keys .erase {
+  background: none;
+}
+.finger-mark {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 140px;
+  margin-top: 16px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--brand);
+}
+
+/* The paper code: a strip of paper, the same in light and dark. */
+.paper-code,
+.field input.paper-code {
+  width: 100%;
+  margin: 0;
+  padding: 18px 8px;
+  border: 1px solid #e6dcc0;
+  border-radius: 6px;
+  background: #fffaec;
+  color: #1c1a12;
+  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 55%);
+  font-family: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
+  font-size: clamp(1.12rem, 6vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: text;
+}
+p.paper-code {
+  transform: rotate(-1.5deg);
+}
+.field input.paper-code::placeholder {
+  color: #8b8266;
+}
+
+/* Over everything else: what the Doctor must answer. */
+.door-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  background: var(--bg-tint);
+}
+
+/* Every morning */
+.lock {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 64px 16px max(24px, env(safe-area-inset-bottom));
+  position: relative;
+  background: var(--band);
+  color: var(--band-fg);
+  text-align: center;
+}
+.lock-top {
+  position: absolute;
+  inset-block-start: max(8px, env(safe-area-inset-top));
+  inset-inline-end: 8px;
+}
+.lock h1 {
+  margin: 0;
+  max-width: 420px;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.lock p {
+  margin: 0;
+}
+.lock .link {
+  color: inherit;
+}
+.lock-finger {
+  display: grid;
+  place-items: center;
+  width: 164px;
+  height: 164px;
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0e5c3b;
+}
+.lock .pin-dots span {
+  color: #ffffff;
+}
+.lock .pin-keys button {
+  background: rgb(255 255 255 / 14%);
+  color: #ffffff;
+}
+.lock .pin-keys .erase {
+  background: none;
+}
+.lock-open {
+  min-width: 220px;
+  min-height: 56px;
+  border: none;
+  background: #ffffff;
+  color: #0e5c3b;
+  font-family: var(--display);
+  font-size: 1.12rem;
+}
+.lock-error {
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fde8e7;
+  color: #7c1812;
+  font-weight: 700;
+}
+.lock-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lock-forgot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 360px;
+}
+.lock-forgot .danger {
+  min-height: 56px;
+  border-color: transparent;
+  background: #fde8e7;
+  color: #7c1812;
+}
+.lock button:focus-visible,
+.step-band button:focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Your crew */
+.crew {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crew-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  text-align: start;
+}
+button.crew-card {
+  justify-content: flex-start;
+}
+.crew-card .avatar {
+  width: 44px;
+  height: 44px;
+}
+.crew-card .ico {
+  color: var(--brand);
+}
+.crew-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.crew-empty {
+  margin: 24px auto;
+  max-width: 320px;
+}
+.crew-add {
+  min-height: 56px;
+  gap: 8px;
+  border-radius: 18px;
+  font-size: 1.12rem;
+}
+.toast-place {
+  margin: 0;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+}
+.can {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--mint);
+  list-style: none;
+}
+.can li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.can .ico {
+  color: var(--brand);
+}
+.code-big .code-digits {
+  font-size: 2.6rem;
+  color: var(--brand);
+}
+.code-big .code-digits span {
+  flex-basis: 40px;
+  height: 52px;
+  border: none;
+  background: none;
+  color: inherit;
+}
+.time-left {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.time-left i {
+  display: block;
+  height: 100%;
+  background: var(--brand-2);
+  transform-origin: left;
+  animation: time-left linear both;
+}
+@keyframes time-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .time-left {
+    display: none;
+  }
+}
+.code-qr {
+  align-self: center;
+  width: min(200px, 60vw);
+  padding: 8px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+.code-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.waiting-for {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.danger-fill {
+  gap: 10px;
+  min-height: 56px;
+  border: none;
+  background: #a3231c;
+  color: #ffffff;
+}
+.crew-sheet button {
+  min-height: 56px;
+}
+.crew-sheet p {
+  margin: 0;
+}
+@media (max-height: 640px) {
+  .step-band {
+    padding-bottom: 14px;
+  }
+  .step-face {
+    width: 76px;
+    height: 76px;
+  }
+  .step-tooth .ico {
+    width: 40px;
+    height: 40px;
+  }
+  .pinpad {
+    gap: 12px;
+  }
+  .pin-keys button {
+    height: 50px;
+  }
 }

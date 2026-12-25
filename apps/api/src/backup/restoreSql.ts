@@ -21,7 +21,8 @@ const DELETE_FIRST = [
   'imports',
   'devices',
   'telegram_link_codes',
-  'invites',
+  'joins',
+  'recovery_codes',
   'sync_ops',
 ];
 const INSERT_FIRST = [
@@ -37,6 +38,10 @@ const INSERT_FIRST = [
   'patient_requests',
 ];
 
+/** Tables of older backups that no longer exist, and what replaced them: neither stops a restore. */
+const RETIRED = new Set(['invites']);
+const NEWER = new Set(['joins', 'recovery_codes']);
+
 export interface Validation {
   ok: boolean;
   problems: string[];
@@ -47,6 +52,7 @@ export function validateBackup(data: BackupData, schema: TargetSchema): Validati
   const problems: string[] = [];
   const counts: Record<string, number> = {};
   for (const [table, rows] of Object.entries(data.tables)) {
+    if (RETIRED.has(table) && !schema[table]) continue;
     counts[table] = rows.length;
     const columns = schema[table];
     if (!columns) {
@@ -59,7 +65,8 @@ export function validateBackup(data: BackupData, schema: TargetSchema): Validati
     if (unknown.size) problems.push(`table ${table}: unknown columns ${[...unknown].join(', ')}`);
   }
   for (const table of Object.keys(schema)) {
-    if (!(table in data.tables)) problems.push(`table ${table} is missing from the backup`);
+    if (!(table in data.tables) && !NEWER.has(table))
+      problems.push(`table ${table} is missing from the backup`);
   }
   return { ok: problems.length === 0, problems, counts };
 }
@@ -91,10 +98,12 @@ const ident = (name: string) => {
  * Run them in one transaction (`wrangler d1 execute --file` does).
  */
 export function restoreStatements(data: BackupData): string[] {
-  const tables = Object.keys(data.tables);
+  const tables = Object.keys(data.tables).filter((t) => !RETIRED.has(t));
   const statements = ['PRAGMA defer_foreign_keys = ON'];
   // Reverse insert order empties children first; tables not listed come last.
   const deletes = [...new Set([...order(tables, DELETE_FIRST)])];
+  // Rows that point at `users` go even when an older backup does not know their table.
+  for (const t of NEWER) if (!tables.includes(t)) statements.push(`DELETE FROM ${ident(t)}`);
   for (const t of deletes) statements.push(`DELETE FROM ${ident(t)}`);
   for (const t of order(tables, INSERT_FIRST)) {
     for (const row of data.tables[t]!) {
@@ -108,12 +117,33 @@ export function restoreStatements(data: BackupData): string[] {
   return statements;
 }
 
+export interface ChatLink {
+  id: string;
+  telegram_chat_id: string;
+}
+export interface PatientChat extends ChatLink {
+  telegram_linked_at: number | null;
+  telegram_locale: string | null;
+}
+
 /** What the target database knew before it was replaced, to keep after the restore. */
 export interface Keep {
   /** Devices revoked in the target (a lost phone must stay locked out). */
   revokedDevices: { id: string; revokedAt: number }[];
   /** Patients deleted in the target: erased again (ADR 0007). */
   erasedPatients: string[];
+  /** People removed in the target: they stay out, whatever the backup says. */
+  removedUsers: { id: string; disabledAt: number }[];
+  /**
+   * Who is linked to which Telegram chat in the target. A chat unlinked since the backup (a lost
+   * phone, a patient who left the bot) must not get names again: null only for a new database.
+   */
+  chats: { users: ChatLink[]; patients: PatientChat[] } | null;
+  /**
+   * The paper codes in the target. The paper at home is newer than the backup, and a code already
+   * used must not come back to life: null only for a target that never had anyone (a new database).
+   */
+  recoveryCodes: Record<string, unknown>[] | null;
 }
 
 const list = (ids: string[]) => ids.map(literal).join(', ');
@@ -122,13 +152,44 @@ const list = (ids: string[]) => ids.map(literal).join(', ');
  * Runs after the inserts, in the same file (privacy review M6):
  * - revocations and erasures made after the backup are applied again, so a restore never gives a
  *   lost phone its access back or brings an erased patient's details back;
- * - unless `keepDevices`, every phone is signed out. Phones then wipe their working copy and enrol
+ * - the Doctor's newest paper code keeps working (it is how the Doctor gets back in);
+ * - unless `keepDevices`, every phone is signed out. Phones then wipe their working copy and join
  *   again, so none keeps rows newer than the restored ones (the sync cursors would otherwise skip them).
  */
 export function afterRestoreStatements(keep: Keep, now: number, keepDevices = false): string[] {
   const out: string[] = [];
   for (const d of keep.revokedDevices) {
     out.push(`UPDATE "devices" SET "revoked_at" = ${literal(d.revokedAt)} WHERE "id" = ${literal(d.id)}`);
+  }
+  // Codes on their way in belong to the moment of the backup.
+  out.push('DELETE FROM "joins"');
+  if (keep.chats) {
+    // All off first: a chat may have moved from one person to another.
+    out.push(
+      'UPDATE "users" SET "telegram_chat_id" = NULL',
+      'UPDATE "patients" SET "telegram_chat_id" = NULL, "telegram_linked_at" = NULL, "telegram_locale" = NULL',
+    );
+    for (const u of keep.chats.users)
+      out.push(
+        `UPDATE "users" SET "telegram_chat_id" = ${literal(u.telegram_chat_id)} WHERE "id" = ${literal(u.id)}`,
+      );
+    for (const p of keep.chats.patients)
+      out.push(
+        `UPDATE "patients" SET "telegram_chat_id" = ${literal(p.telegram_chat_id)}, "telegram_linked_at" = ${literal(p.telegram_linked_at)}, "telegram_locale" = ${literal(p.telegram_locale)} WHERE "id" = ${literal(p.id)}`,
+      );
+  }
+  for (const u of keep.removedUsers) {
+    out.push(
+      `UPDATE "users" SET "disabled_at" = ${literal(u.disabledAt)}, "telegram_chat_id" = NULL WHERE "id" = ${literal(u.id)}`,
+      `UPDATE "devices" SET "revoked_at" = ${literal(u.disabledAt)} WHERE "user_id" = ${literal(u.id)} AND "revoked_at" IS NULL`,
+    );
+  }
+  if (keep.recoveryCodes) out.push('DELETE FROM "recovery_codes"');
+  for (const row of keep.recoveryCodes ?? []) {
+    const columns = Object.keys(row);
+    out.push(
+      `INSERT OR REPLACE INTO "recovery_codes" (${columns.map(ident).join(', ')}) SELECT ${columns.map((c) => literal(row[c])).join(', ')} WHERE EXISTS (SELECT 1 FROM "users" WHERE "id" = ${literal(row.user_id)})`,
+    );
   }
   if (!keepDevices) out.push(`UPDATE "devices" SET "revoked_at" = ${now} WHERE "revoked_at" IS NULL`);
   for (let i = 0; i < keep.erasedPatients.length; i += 50) {

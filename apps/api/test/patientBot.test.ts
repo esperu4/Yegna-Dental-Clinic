@@ -12,7 +12,7 @@ import { PATIENT_CATCH_UP_MS } from '../src/jobs/patient.ts';
 import { getDb } from '../src/lib/db.ts';
 import type { Notifier, OutgoingMessage } from '../src/notify/notifier.ts';
 import { patientBot } from '../src/routes/patientBot.ts';
-import { type Call, addStaff, caller, createTestEnv, resetDb, settle, setupDoctor } from './helpers.ts';
+import { type Call, caller, createTestEnv, joinStaff, resetDb, settle, setupDoctor } from './helpers.ts';
 
 const BOT = { PATIENT_BOT_TOKEN: '654321:PATIENT', PATIENT_BOT_WEBHOOK_SECRET: 'patient-secret-0123456789' };
 const PATIENT_CHAT = 7001;
@@ -55,9 +55,7 @@ beforeEach(async () => {
   }) as typeof fetch;
   await resetDb(env);
   doctor = await setupDoctor(call);
-  await addStaff(call, doctor.token, 'Hana', '4731');
-  staff = (await call('POST', '/enrol', { body: { name: 'Hana', pin: '4731', deviceLabel: 'Front desk' } }))
-    .json as unknown as EnrolResponse;
+  staff = await joinStaff(call, doctor.token, 'Hana');
   await env.DB.prepare("UPDATE users SET telegram_chat_id = ?, locale = 'en' WHERE id = ?")
     .bind(TEAM_CHAT, doctor.user.id)
     .run();

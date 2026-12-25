@@ -11,7 +11,7 @@ import { getDb } from '../src/lib/db.ts';
 import { meterD1 } from '../src/lib/queryMeter.ts';
 import type { Notifier, OutgoingMessage } from '../src/notify/notifier.ts';
 import { BOT_DEVICE_ID, LINK_CODE_TTL_MS, teamBot } from '../src/routes/telegram.ts';
-import { type Call, addStaff, caller, createTestEnv, resetDb, setupDoctor } from './helpers.ts';
+import { type Call, caller, createTestEnv, joinStaff, resetDb, setupDoctor } from './helpers.ts';
 
 const BOT = {
   TEAM_BOT_TOKEN: '123456:TEST',
@@ -35,9 +35,7 @@ afterAll(() => dispose());
 beforeEach(async () => {
   await resetDb(env);
   doctor = await setupDoctor(call);
-  await addStaff(call, doctor.token, 'Hana', '4731');
-  staff = (await call('POST', '/enrol', { body: { name: 'Hana', pin: '4731', deviceLabel: 'Front desk' } }))
-    .json as unknown as EnrolResponse;
+  staff = await joinStaff(call, doctor.token, 'Hana');
   await env.DB.prepare("UPDATE users SET locale = 'en', calendar = 'gregorian'").run();
 });
 

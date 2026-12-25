@@ -6,10 +6,11 @@ import type { AppEnv } from './lib/http.ts';
 import { admin } from './routes/admin.ts';
 import { auth } from './routes/auth.ts';
 import { importRoutes } from './routes/imports.ts';
-import { inviteRoutes } from './routes/invites.ts';
+import { joinRoutes } from './routes/join.ts';
 import { patientBotRoutes } from './routes/patientBot.ts';
 import { sync } from './routes/sync.ts';
 import { telegram } from './routes/telegram.ts';
+import { translateRoutes } from './routes/translate.ts';
 import { runHourly } from './jobs/dispatch.ts';
 
 const app = new Hono<AppEnv>();
@@ -60,9 +61,11 @@ app.route('/sync', sync);
 app.route('/', telegram);
 app.route('/', importRoutes);
 app.route('/', patientBotRoutes);
-app.route('/', inviteRoutes);
+app.route('/', joinRoutes);
+app.route('/', translateRoutes);
 
-app.notFound((c) => c.json({ error: 'not_found' }, 404));
+// An address this server does not have: only an old copy of the app asks for one.
+app.notFound((c) => c.json({ error: 'update_required' }, 404));
 app.onError((err, c) => {
   // Log the error type only: request bodies may contain names or phones (PRD §18).
   console.error('unhandled', err.name, c.req.method, c.req.routePath);
